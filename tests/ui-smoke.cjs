@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{})});
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  const context=await browser.newContext({viewport:{width:1280,height:720}});
  await context.route('https://ginghum.github.io/IDOL/**',route=>route.abort());
  const page=await context.newPage();let errs=[];page.on('pageerror',e=>errs.push(e.message));
@@ -9,10 +9,8 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  await page.locator('[data-act=begin]').click();await page.locator('[data-act=close-modal]').click();await page.waitForSelector('.home-layout');
  await page.screenshot({path:'ui-home.png'});
  await page.locator('nav [data-value=live]').click();await page.locator('[data-act=run][data-value=rookie]').click();await page.locator('[data-act=node][data-value=live]').click();
- await page.waitForSelector('.rt-arena');if(await page.locator('[data-act=action]').count())throw Error('Legacy command buttons on realtime live');
- const initial=await page.locator('[data-rt-unit="0"]').getAttribute('style');await page.waitForFunction(x=>document.querySelector('[data-rt-unit="0"]').getAttribute('style')!==x,initial);
- await page.locator('[data-act=auto]').click();const frozen=await page.locator('[data-rt-unit="0"]').getAttribute('style');await page.waitForTimeout(300);if(await page.locator('[data-rt-unit="0"]').getAttribute('style')!==frozen)throw Error('Pause failed');await page.screenshot({path:'ui-battle.png'});
- await page.locator('[data-act=speed]').click();await page.locator('[data-act=speed]').click();await page.locator('[data-act=speed]').click();await page.locator('[data-act=auto]').click();
+ await page.waitForSelector('.battle-layout');await page.screenshot({path:'ui-battle.png'});
+ await page.locator('[data-act=auto]').click();await page.locator('[data-act=speed]').click();await page.locator('[data-act=speed]').click();await page.locator('[data-act=speed]').click();
  await page.waitForSelector('.result-heading',{timeout:90000});await page.locator('[data-act=close-modal]').click();await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('idol-infinity-save-v1')||'null');return s&&s.record.wins+s.record.losses===1});await page.reload();await page.waitForSelector('.app-shell');
  const snap=await page.evaluate(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')));
  if(Object.keys(snap.idols).length!==5||snap.record.wins+snap.record.losses!==1)throw Error('Save round-trip mismatch');
@@ -48,15 +46,15 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  const mobile=await page.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth,h:innerHeight,sh:document.documentElement.scrollHeight}));if(mobile.sw>mobile.w||mobile.sh>mobile.h)throw Error('Mobile overflow '+JSON.stringify(mobile));
  await page.locator('nav [data-value=home]').click();await page.locator('[data-act=guide-menu]').click();if(await page.locator('.guide-step').count()!==5)throw Error('Guide incomplete');await page.locator('[data-act=help-menu]').click();await page.waitForSelector('.help-pages');await page.locator('[data-act=guide-menu]').last().click();await page.locator('[data-act=close-modal]').click();
  await page.locator('nav [data-value=idols]').click();await page.locator('[data-act=detail-tab][data-value=gear]').click();await page.waitForSelector('#equipment');await page.locator('[data-act=detail-tab][data-value=stats]').click();await page.waitForSelector('.stat-bars');await page.screenshot({path:'ui-mobile-idol-stats.png'});
- await page.locator('nav [data-value=settings]').click();const download=page.waitForEvent('download');await page.locator('[data-act=export-previous]').click();const file=await download;const backup=JSON.parse(fs.readFileSync(await file.path(),'utf8'));if(backup.schemaVersion!==10||!backup.idols)throw Error('Previous save export invalid');
+ await page.locator('nav [data-value=settings]').click();const download=page.waitForEvent('download');await page.locator('[data-act=export-previous]').click();const file=await download;const backup=JSON.parse(fs.readFileSync(await file.path(),'utf8'));if(backup.schemaVersion!==11||!backup.idols)throw Error('Previous save export invalid');
  // Precached application and save must open with the network off.
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForSelector('.app-shell');await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await page.waitForSelector('.app-shell');await context.setOffline(false);
- // Free live is isolated from career data; both teams are automatically controlled.
+ // Free live is isolated from career data and supports both human turns.
  await page.locator('nav [data-value=live]').click();await page.locator('[data-value=practice]').click();
  await page.locator('[data-act=practice-mode][data-value=local]').click();await page.locator('[data-act=practice-size][data-value="1"]').click();
  const careerBefore=await page.evaluate(()=>localStorage.getItem('idol-infinity-save-v1'));
  await page.locator('[data-act=practice-start]').click();await page.waitForSelector('.battle-layout');
- await page.waitForSelector('.rt-arena');await page.locator('[data-act=auto]').click();if(await page.locator('[data-act=action]').count())throw Error('Free battle has manual controls');const arena=await page.locator('.rt-arena').boundingBox();if(!arena||arena.width<120||Math.abs(arena.width-arena.height)>3)throw Error('Mobile arena is not square');
+ await page.locator('[data-act=action][data-value=vocal]').click();await page.locator('[data-act=action][data-value=dance]').click();
  await page.screenshot({path:'ui-practice.png'});await page.locator('[data-act=practice-stop]').click();
  const careerAfter=await page.evaluate(()=>localStorage.getItem('idol-infinity-save-v1'));if(careerBefore!==careerAfter)throw Error('Practice changed career storage');
  // Two pages cannot overwrite an older snapshot after another page saves.

@@ -1,10 +1,7 @@
 import {TYPES,STATS,LABEL} from './catalog.js';
-import {liveProfile} from './live-profiles.js';
 export const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const pct=a=>a.maxHp? a.hp/a.maxHp:0;
 const sum=a=>STATS.reduce((n,k)=>n+a.stats[k],0);
-const meanStats=stats=>STATS.reduce((n,k)=>n+stats[k],0)/6;
-const tuned=(stats,k,weight=.55)=>meanStats(stats)+(stats[k]-meanStats(stats))*weight;
 const higher=(a,b)=>a.level>b.level||(a.level===b.level&&sum(a)>sum(b));
 const name=a=>a.name;
 const maxAttr=a=>TYPES.reduce((best,k)=>a.stats[k]>a.stats[best]?k:best,TYPES[0]);
@@ -26,14 +23,13 @@ function mixSeed(n){n=(n>>>0)^0x9e3779b9;n=Math.imul(n^(n>>>16),0x85ebca6b);n=Ma
 export function rng(b){let n=b.rng>>>0;n=(Math.imul(1664525,n)+1013904223)>>>0;b.rng=n;return n/4294967296}
 export function person(c,level=1,song=null,songLv=1,talent=0,gear={},bond=0){
  const stats=Object.fromEntries(STATS.map(k=>[k,Math.round(c.stats[k]*(1+1.25*(clamp(level,1,100)-1)/99)*(1+.02*clamp(talent,0,5)+clamp(bond,0,.05)))+(gear[k]||0)]));
- const maxHp=Math.round(260+1.5*tuned(stats,'stamina',.65)+.4*stats.mental);
+ const maxHp=Math.round(260+1.5*stats.stamina+.4*stats.mental);
  return {id:c.id,name:c.shortName,unit:c.unitId,series:c.series,stats,level,maxHp,hp:maxHp,gauge:0,song:song||c.signatureSongId,songLv,wins:0,stageNormal:0,songsUsed:0,prevNormal:null,stageFlags:{},carry:0,flags:{},normalCount:0,seq:[],lastAction:null,lastNormal:null,lastDamage:0,guard:0,guardCD:0,guardCount:0,nextPower:0,nextCrit:0,nextGauge:0,nextHeal:0,weak:0,weakGauge:0,shield:0,ultimateBoost:0,attrBoost:{},stacks:0};
 }
-export function createBattle(catalog,teams,seed=Date.now(),version=2){
+export function createBattle(catalog,teams,seed=Date.now()){
  if(!Array.isArray(teams)||teams.length!==2||teams.some(t=>!t.length||t.length>5))throw Error('編成人数は1〜5人');
- const b={version,teams:teams.map(t=>t.map(x=>{const c=catalog.characters[x.id];if(!c)throw Error('不明なアイドル '+x.id);return person(c,x.level||1,x.song,x.songLv,x.talent,x.gear,x.bond)})),index:[0,0],turn:0,duel:1,turnCount:0,totalActions:0,rng:mixSeed(seed),winner:null,logs:[],last:[null,null],songHistory:[0,0]};
- if(version===3)for(const p of b.teams.flat()){p.maxHp=realtimeMaxHp(p.stats);p.hp=p.maxHp;}
- startDuel(b);if(version===3)initializeField(b);return b;
+ const b={version:2,teams:teams.map(t=>t.map(x=>{const c=catalog.characters[x.id];if(!c)throw Error('不明なアイドル '+x.id);return person(c,x.level||1,x.song,x.songLv,x.talent,x.gear,x.bond)})),index:[0,0],turn:0,duel:1,turnCount:0,totalActions:0,rng:mixSeed(seed),winner:null,logs:[],last:[null,null],songHistory:[0,0]};
+ startDuel(b);return b;
 }
 function reset(a){a.flags={};a.normalCount=0;a.seq=[];a.lastAction=null;a.lastNormal=null;a.guard=0;a.guardCD=0;a.guardCount=0;a.nextCrit=0;a.weak=0;a.weakGauge=0;a.shield=0;a.nextPower=0;a.nextGauge=0;a.attrBoost={};a.diverse=[];a.nextHeal=0;a.stacks=0;}
 function startDuel(b){
@@ -106,7 +102,7 @@ function preNormal(b,a,d,attr){
  if(a.weakGauge){charge-=a.weakGauge;a.weakGauge=0}
  return {boost:clamp(boost,-.5,1.5),crit,charge,flat,pierce};
 }
-const basePower=(a,k,b)=>b?.version===3?30+.48*tuned(a.stats,'vocal',.45)+.17*tuned(a.stats,k,.6):b?.version===1?20+.64*a.stats[k]+.16*a.stats.technique:32+.55*a.stats[k]+.18*a.stats.technique+.05*(a.stats.vocal+a.stats.dance+a.stats.charm)/3;
+const basePower=(a,k,b)=>b?.version===1?20+.64*a.stats[k]+.16*a.stats.technique:32+.55*a.stats[k]+.18*a.stats.technique+.05*(a.stats.vocal+a.stats.dance+a.stats.charm)/3;
 const isBuff=a=>a.nextPower>0||a.nextCrit>0||a.shield>0||a.ultimateBoost>0||a.nextGauge>0;
 function mitigation(a,d,attr,ultimate,pierce,b){
  let base=b?.version===1?Math.min(.28,d.stats.mental/(d.stats.mental+300)*.7):Math.min(.29,d.stats.mental/(d.stats.mental+240)*.75);let extra=0;
@@ -177,7 +173,7 @@ function onDebuff(b,d){
 }
 function debuffGauge(b,a,d,n){if(d.gauge>0){gain(d,-n);onDebuff(b,d)}}
 function recover(b,a,d,n){
- const h=heal(a,b.version===3&&b.field?.sudden?n*.45:n);if(!h)return;
+ const h=heal(a,n);if(!h)return;
  if(d.id==='jodol:minerva'&&flag(d,'feed',2))heal(d,Math.min(d.maxHp*.08,h*.35));
  if(d.id==='dandol:misa')d.nextPower=Math.max(d.nextPower,.16);
  return h;
@@ -269,8 +265,10 @@ function afterDefeat(b,a,s){
  }
 }
 export function legalActions(b,s){if(b.winner!==null||s!==b.turn)return [];const a=active(b,s);if(!a)return [];return [...TYPES,...(a.guardCD<=0?['guard']:[]),...(a.gauge>=100?['ultimate']:[])]}
-function resolveAction(b,cat,s,action,scale=1){
- const a=active(b,s),d=active(b,1-s);
+export function step(b,cat,action){
+ if(b.winner!==null)return b;
+ const s=b.turn,a=active(b,s),d=active(b,1-s);
+ if(!legalActions(b,s).includes(action))throw Error('選択不可: '+action);
  b.turnCount++;b.totalActions++;
  const beforeHp=a.hp;let feedback={action,side:s,actorId:a.id,targetId:d.id,damage:0,critical:false,healing:0,eliminated:null};
  if(action==='guard')guard(b,a,d);
@@ -284,14 +282,14 @@ function resolveAction(b,cat,s,action,scale=1){
    if(a.id==='dandol:nitro'&&attr==='charm'&&a.flags.prep)ctx.boost+=.25;
    if(a.id==='dandol:urumi')ctx.boost+=a.stageFlags['attr:'+attr]||0;
   }
-  const chance=clamp((.05+(b.version===3?tuned(a.stats,'charm')/700:a.stats.technique/1000))+(ctx.crit||0),0,ctx.crit===1?1:b.version===3?.38:.4);
+  const chance=clamp(.05+a.stats.technique/1000+(ctx.crit||0),0,ctx.crit===1?1:.4);
   const crit=rng(b)<chance;const mit=mitigation(a,d,attr,ultimate,ctx.pierce||0,b);
-  let damage=Math.max(1,Math.round((basePower(a,attr,b)*(ctx.power||1)*(1+clamp(ctx.boost,-.6,1.5))+(ctx.flat||0))*(1-mit)*(crit?1.4:1)*scale*(b.version===3&&b.field.sudden?1.8:1)));
+  let damage=Math.max(1,Math.round((basePower(a,attr,b)*(ctx.power||1)*(1+clamp(ctx.boost,-.6,1.5))+(ctx.flat||0))*(1-mit)*(crit?1.4:1)));
   const oldHp=d.hp;damage=Math.min(damage,d.hp);
   if(d.hp-damage<=0&&d.id==='jodol:chie'&&stageFlag(d,'survive')){damage=Math.max(0,d.hp-1);gain(d,15);announce(b,d,'ひとすじの勇気')}
-  d.hp=Math.max(0,d.hp-damage);feedback.damage=damage;feedback.critical=crit;gain(d,b.version===3?5:8);
+  d.hp=Math.max(0,d.hp-damage);feedback.damage=damage;feedback.critical=crit;gain(d,8);
   if(ultimate){a.gauge=0;a.songsUsed++;b.songHistory[s]++;a.lastDamage=damage;songAfter(b,a,d,song);a.lastNormal=null;a.stacks=0}
-  else {const amount=Math.max(0,(b.version===3?12+tuned(a.stats,'technique')/12:18)+(ctx.charge||0));gain(a,amount);if(d.id==='jodol:kagami'&&amount>=20)debuffGauge(b,d,a,5);afterNormal(b,a,d,attr,crit,damage);if(a.entryHeal){recover(b,a,d,a.maxHp*a.entryHeal);a.entryHeal=0}}
+  else {const amount=Math.max(0,18+(ctx.charge||0));gain(a,amount);if(d.id==='jodol:kagami'&&amount>=20)debuffGauge(b,d,a,5);afterNormal(b,a,d,attr,crit,damage);if(a.entryHeal){recover(b,a,d,a.maxHp*a.entryHeal);a.entryHeal=0}}
   if(d.id==='dandol:nanaho'&&a.gauge>=80&&flag(d,'prank'))debuffGauge(b,d,a,12);
   if(a.id==='dandol:nanaho'&&d.gauge>=80&&flag(a,'prank'))debuffGauge(b,a,d,12);
   onDamage(b,a,d,crit,ultimate,oldHp);
@@ -300,14 +298,6 @@ function resolveAction(b,cat,s,action,scale=1){
   log(b,a.name+'：'+(ultimate?'♪ '+song.title:LABEL[attr])+' '+damage+(crit?' CRITICAL!':''));
  }
  if(a.guardCD>0)a.guardCD--;
- feedback.healing=Math.max(0,a.hp-beforeHp);return feedback;
-}
-export function step(b,cat,action){
- if(b.winner!==null)return b;
- if(b.version===3){const before=b.totalActions,duel=b.duel;for(let n=0;n<5401&&b.winner===null&&b.totalActions===before&&b.duel===duel;n++)tickRealtime(b,cat);return b;}
- const s=b.turn,a=active(b,s),d=active(b,1-s);
- if(!legalActions(b,s).includes(action))throw Error('選択不可: '+action);
- const feedback=resolveAction(b,cat,s,action);
  if(d.hp<=0){
   feedback.eliminated=d.id;d.prevNormal=d.lastNormal||d.prevNormal;
   afterDefeat(b,d,1-s);afterVictory(b,a,d,s);b.last[1-s]=d;
@@ -322,11 +312,10 @@ export function step(b,cat,action){
   if(!active(b,loser))b.winner=1-loser;else startDuel(b);
   log(b,'時間切れ：判定決着');
  }else b.turn=1-s;
- b.actionResult=feedback;
+ feedback.healing=Math.max(0,a.hp-beforeHp);b.actionResult=feedback;
  return b;
 }
-export function chooseCPU(b,cat){if(b.version===3)return 'auto';return chooseAction(b,cat)}
-function chooseAction(b,cat){
+export function chooseCPU(b,cat){
  const a=active(b,b.turn),d=active(b,1-b.turn),options=legalActions(b,b.turn);
  if(b.version===1){
   if(options.includes('ultimate'))return 'ultimate';
@@ -358,114 +347,4 @@ function chooseAction(b,cat){
  if(options.includes('guard')&&a.gauge<100&&d.gauge>=100&&pct(a)<.4&&pct(a)>.19&&rng(b)<.30)return 'guard';
  return choice.t;
 }
-export function simulate(cat,teams,seed){const b=createRealtimeBattle(cat,teams,seed);let n=0;while(b.winner===null&&n++<1100)step(b,cat,chooseCPU(b,cat));if(b.winner===null)throw Error('対戦未完走');return b;}
-
-// Real-time live engine. Positions, RNG, timers and events are serializable;
-// a fixed simulation tick is independent of rendering FPS and playback speed.
-export const LIVE_TPS=60, LIVE_RADIUS=300, LIVE_BODY=18, LIVE_ULT_RANGE=150;
-export function createRealtimeBattle(cat,teams,seed=Date.now()){return createBattle(cat,teams,seed,3)}
-export const realtimeActive=b=>b.teams.map((t,i)=>t[b.index[i]]);
-export const realtimeMaxHp=stats=>Math.round(260+1.5*tuned(stats,'stamina',.65));
-function initializeField(b){
- const prior=b.field,old=realtimeActive(b);const orientation=prior?.orientation??(rng(b)*Math.PI*2);
- const units=[0,1].map(s=>{
-  const p=old[s],angle=orientation+s*Math.PI;
-  const previous=prior?.units[s];return {id:p.id,x:400+Math.cos(angle)*148,y:400+Math.sin(angle)*148,vx:0,vy:0,retreat:0,cd:previous?.id===p.id?previous.cd:(p.id==='dandol:mimizuku'&&b.turn===s?0:0.35),guardCd:previous?.id===p.id?previous.guardCd:0,phase:previous?.id===p.id?previous.phase:rng(b)*6.28};
- });
- b.field={tick:prior?.tick||0,duelTick:0,orientation,radius:LIVE_RADIUS,sudden:false,units,effects:[],lastEvent:prior?.lastEvent||0};
-}
-const dt=1/LIVE_TPS;
-function boundary(u,radius){const dx=u.x-400,dy=u.y-400,d=Math.hypot(dx,dy),r=radius-LIVE_BODY;if(d>r){const nx=dx/d,ny=dy/d;u.x=400+nx*r;u.y=400+ny*r;const dot=u.vx*nx+u.vy*ny;if(dot>0){u.vx-=1.5*dot*nx;u.vy-=1.5*dot*ny}}}
-function movement(b,s,p,q){
- const f=b.field,u=f.units[s],v=f.units[1-s],profile=liveProfile(p.id);
- const dx=v.x-u.x,dy=v.y-u.y,d=Math.hypot(dx,dy)||.0001,nx=dx/d,ny=dy/d;
- const t=f.duelTick/LIVE_TPS,phase=t*1.75+u.phase,ready=u.cd<=.04;
- const reach=profile.reach;let radial=1,tangent=0;
- if(profile.style==='charge'){radial=1;tangent=Math.sin(phase)*.13}
- if(profile.style==='balanced'){radial=1;tangent=Math.sin(phase)*.28}
- if(profile.style==='counter'){radial=d>reach+25?0.75:ready?1:-.2;tangent=.48*Math.cos(phase)}
- if(profile.style==='evade'){radial=ready||d>reach+65?1:-.7;tangent=.7*Math.sin(phase)}
- if(profile.style==='trick'){radial=ready||d>reach+45?1:.35;tangent=.85*Math.sin(phase)}
- if(profile.range&&d<reach*.72&&!f.sudden)radial=-.55;
- if(p.gauge>=100&&d>LIVE_ULT_RANGE)radial=1;
- // When a fighter has been kited for too long both deliberately close distance.
- if(f.sudden||t%8>=6){radial=1;tangent*=.25;}
- if(u.retreat>0&&!f.sudden){radial=-.95;tangent=.48*Math.sin(phase);}
- const speed=Math.min(230,70+.9*tuned(p.stats,'dance',.55))*(f.sudden?1.65:1);
- const m=Math.max(.8,Math.hypot(radial,tangent));const tx=speed*(nx*radial-ny*tangent)/m,ty=speed*(ny*radial+nx*tangent)/m;
- u.vx+=(tx-u.vx)*.12;u.vy+=(ty-u.vy)*.12;
-}
-function separate(f){
- const [u,v]=f.units;let dx=v.x-u.x,dy=v.y-u.y,d=Math.hypot(dx,dy);if(d>=LIVE_BODY*2)return false;
- if(d<.000001){dx=1;dy=0;d=1;}
- const nx=dx/d,ny=dy/d,over=(LIVE_BODY*2-d)/2;
- u.x-=nx*over;u.y-=ny*over;v.x+=nx*over;v.y+=ny*over;
- boundary(u,f.radius);boundary(v,f.radius);return true;
-}
-function nextRealtimeDuel(b,losers){
- const old=realtimeActive(b),f=b.field;
- for(const s of losers){old[s].hp=0;old[s].prevNormal=old[s].lastNormal||old[s].prevNormal;afterDefeat(b,old[s],s);b.last[s]=old[s];log(b,old[s].name+'が出番を終えた。');}
- if(losers.length===1){const s=1-losers[0];afterVictory(b,old[s],old[1-s],s);}
- for(const s of losers)b.index[s]++;
- const dead=b.index.map((n,s)=>n>=b.teams[s].length);
- if(dead[0]||dead[1]){b.winner=dead[0]&&dead[1]?-1:dead[0]?1:0;log(b,b.winner===-1?'DRAW：両チーム出番終了':(b.winner===0?'PLAYER 1':'PLAYER 2 / CPU')+' WIN');return;}
- b.duel++;b.turnCount=0;const pair=realtimeActive(b);
- for(let s=0;s<2;s++){
-  const p=pair[s],q=pair[1-s];
-  if(losers.includes(s)){reset(p);gain(p,p.carry||0);p.carry=0;if(p.runBoost&&!p.stageFlags.runBoost){p.nextPower+=p.runBoost*.04;p.stageFlags.runBoost=1;}if(p.carryShield){p.shield=Math.max(p.shield,p.carryShield);p.carryShield=0;}entry(b,p,q,s);}
-  else {p.prevNormal=p.lastNormal||p.prevNormal;p.flags={};p.normalCount=0;p.seq=[];p.diverse=[];p.stacks=0;p.lastNormal=null;p.guardCount=0;
-   // Re-evaluate only matchup-dependent entry effects, not bench/entry bonuses.
-   if(['jodol:kayo','jodol:shio','jodol:mitsuha','dandol:kokone'].includes(p.id)){p.attrBoost={};entry(b,p,q,s);}
-  }
- }
- b.turn=0;if(pair[0].id==='dandol:mimizuku'&&pair[0].stats.dance>pair[1].stats.dance&&!pair[0].stageFlags.shadowEntry){pair[0].stageFlags.shadowEntry=1;b.turn=0;}else if(pair[1].id==='dandol:mimizuku'&&pair[1].stats.dance>pair[0].stats.dance&&!pair[1].stageFlags.shadowEntry){pair[1].stageFlags.shadowEntry=1;b.turn=1;}
- log(b,'LIVE '+b.duel+'　'+pair[0].name+' vs '+pair[1].name);
- initializeField(b);b.field.effects=f.effects.slice(-4);
-}
-function makeEffect(b,s,feedback,kind){
- const f=b.field,u=f.units[s],v=f.units[1-s];return {...feedback,kind,tick:f.tick,seq:++f.lastEvent,x:u.x,y:u.y,tx:v.x,ty:v.y};
-}
-export function tickRealtime(b,cat){
- if(b.version!==3||b.winner!==null)return b;
- const f=b.field,[a,d]=realtimeActive(b);if(!a||!d)throw Error('ライブ状態不正');
- f.tick++;f.duelTick++;const t=f.duelTick/LIVE_TPS;
- f.radius=Math.max(180,300-Math.max(0,t-20)*4);
- if(t>=50&&!f.sudden){f.sudden=true;log(b,'SUDDEN DEATH！ アピール強化');}
- f.effects=f.effects.filter(x=>f.tick-x.tick<90);
- for(const u of f.units){u.cd=Math.max(0,u.cd-dt);u.retreat=Math.max(0,(u.retreat||0)-dt);u.guardCd=Math.max(0,u.guardCd-dt);}
- movement(b,0,a,d);movement(b,1,d,a);
- for(const u of f.units){u.x+=u.vx*dt;u.y+=u.vy*dt;boundary(u,f.radius);}
- const distance=Math.hypot(f.units[0].x-f.units[1].x,f.units[0].y-f.units[1].y),contact=separate(f);
- const pair=[a,d],planned=[];
- for(let s=0;s<2;s++){
-  const p=pair[s],q=pair[1-s],u=f.units[s],profile=liveProfile(p.id);if(u.cd>0)continue;
-  if(p.gauge>=100&&distance<=LIVE_ULT_RANGE){planned.push({s,action:'ultimate',kind:'ultimate',scale:1});continue;}
-  // A short self-recovery action is automatic and on its own, bounded cooldown.
-  const specialist=['jodol:emi','jodol:misa','jodol:chitose','jodol:queen','dandol:hikari','dandol:nina','dandol:fukurou','dandol:maimai','dandol:juliet','dandol:emi','dandol:iehime'].includes(p.id);
-  if(!f.sudden&&u.guardCd<=0&&p.guardCount<(specialist?2:1)&&p.hp/p.maxHp<(specialist?.76:.30)){planned.push({s,action:'guard',kind:'guard',scale:1});continue;}
-  if(!contact&&distance>profile.reach+.001)continue;
-  b.turn=s;const action=chooseAction(b,cat);const normal=TYPES.includes(action)?action:TYPES.reduce((best,k)=>p.stats[k]>p.stats[best]?k:best,TYPES[0]);
-  planned.push({s,action:normal,kind:profile.range||'contact',scale:profile.range?.84:1});
- }
- // Both ready actions are reserved before any hit. Deterministic initiative
- // resolves effect ordering, but a reserved reply still lands on a KO tick.
- if(planned.length===2&&rng(b)<.5)planned.reverse();
- const knocked=new Set();
- for(const x of planned){
-  const p=pair[x.s],q=pair[1-x.s],u=f.units[x.s],profile=liveProfile(p.id);
-  b.turn=x.s;const feedback=resolveAction(b,cat,x.s,x.action,x.scale);
-  if(q.hp<=0)knocked.add(1-x.s);if(p.hp<=0)knocked.add(x.s);
-  if(knocked.has(x.s))p.hp=0;if(knocked.has(1-x.s))q.hp=0;
-  let cd=Math.max(.65,2.1-.006*tuned(p.stats,'dance',.5))*(profile.range?1.20:1);
-  if(x.action==='ultimate')cd=Math.max(cd,1.1);if(x.action==='guard'){u.guardCd=8;cd=Math.max(cd,1.3);}
-  u.cd=cd;
-  b.actionResult=feedback;f.effects.push(makeEffect(b,x.s,feedback,x.kind));
- }
- if(contact&&planned.some(x=>x.kind==='contact')){
-  const [u,v]=f.units,dx=v.x-u.x,dy=v.y-u.y,dist=Math.hypot(dx,dy)||1;u.vx=-dx/dist*170;u.vy=-dy/dist*170;v.vx=dx/dist*170;v.vy=dy/dist*170;u.retreat=.38;v.retreat=.38;
- }
- if(knocked.size){const losers=[...knocked];if(b.actionResult)b.actionResult.eliminated=pair[losers[0]].id;nextRealtimeDuel(b,losers);}
- else if(t>=90){const delta=a.hp/a.maxHp-d.hp/d.maxHp,losers=Math.abs(delta)<1e-10?(a.hp===d.hp?[0,1]:[a.hp<d.hp?0:1]):[delta<0?0:1];log(b,'時間切れ：判定決着');nextRealtimeDuel(b,losers);}
- return b;
-}
-export function advanceRealtime(b,cat,ticks=1){for(let n=0;n<ticks&&b.winner===null;n++)tickRealtime(b,cat);return b}
+export function simulate(cat,teams,seed){const b=createBattle(cat,teams,seed);let n=0;while(b.winner===null&&n++<1100)step(b,cat,chooseCPU(b,cat));if(b.winner===null)throw Error('対戦未完走');return b;}

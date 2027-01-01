@@ -10,7 +10,7 @@ const cat=catalogFrom(read('design/roster-jodol.json'),read('design/roster-dando
 const fresh=()=>{const s=P.freshSave();P.startGame(s,cat,'jodol:kayo',()=>.3);return s;};
 test('v5 save migration retains the active run, styles, lessons and all records',()=>{
  const s=fresh();P.beginRun(s,cat,'rookie');P.selectNode(s,cat,'live');s.schemaVersion=5;delete s.record.festivalClears;s.styleTickets=9;s.record.endlessBest.infinity=18;
- const next=P.migrateSave(s);assert.equal(next.schemaVersion,10);assert.equal(next.styleTickets,9);assert.deepEqual(next.idols,s.idols);assert.deepEqual(next.run,s.run);assert.deepEqual(next.battle,s.battle);assert.deepEqual(next.record.endlessBest,s.record.endlessBest);assert.deepEqual(next.record.festivalClears,{});
+ const next=P.migrateSave(s);assert.equal(next.schemaVersion,11);assert.equal(next.styleTickets,9);assert.deepEqual(next.idols,s.idols);assert.deepEqual(next.run,s.run);assert.deepEqual(next.battle,s.battle);assert.deepEqual(next.record.endlessBest,s.record.endlessBest);assert.deepEqual(next.record.festivalClears,{});
 });
 test('twelve fixed festivals, legal entry and rival roster, tier and first reward checks',()=>{
  assert.equal(FESTIVALS.length,12);const s=fresh();P.stages.filter(x=>!x.endless).forEach(x=>s.record.clears[x.id]=1);
