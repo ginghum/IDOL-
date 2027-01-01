@@ -19,14 +19,14 @@ const stack=(a,k,n,limit=1)=>{a[k]=Math.min((a[k]||0)+n,limit)};
 const flag=(a,k,limit=1)=>{if((a.flags[k]||0)>=limit)return false;a.flags[k]=(a.flags[k]||0)+1;return true};
 const stageFlag=(a,k,limit=1)=>{if((a.stageFlags[k]||0)>=limit)return false;a.stageFlags[k]=(a.stageFlags[k]||0)+1;return true};
 export function rng(b){let n=b.rng>>>0;n=(Math.imul(1664525,n)+1013904223)>>>0;b.rng=n;return n/4294967296}
-export function person(c,level=1,song=null,songLv=1,talent=0){
- const stats=Object.fromEntries(STATS.map(k=>[k,Math.round(c.stats[k]*(1+1.25*(clamp(level,1,100)-1)/99)*(1+.02*clamp(talent,0,5)))]));
+export function person(c,level=1,song=null,songLv=1,talent=0,gear={},bond=0){
+ const stats=Object.fromEntries(STATS.map(k=>[k,Math.round(c.stats[k]*(1+1.25*(clamp(level,1,100)-1)/99)*(1+.02*clamp(talent,0,5)+clamp(bond,0,.05)))+(gear[k]||0)]));
  const maxHp=180+4*stats.stamina;
  return {id:c.id,name:c.shortName,unit:c.unitId,series:c.series,stats,level,maxHp,hp:maxHp,gauge:0,song:song||c.signatureSongId,songLv,wins:0,stageNormal:0,songsUsed:0,prevNormal:null,stageFlags:{},carry:0,flags:{},normalCount:0,seq:[],lastAction:null,lastNormal:null,lastDamage:0,guard:0,guardCD:0,guardCount:0,nextPower:0,nextCrit:0,nextGauge:0,nextHeal:0,weak:0,weakGauge:0,shield:0,ultimateBoost:0,attrBoost:{},stacks:0};
 }
 export function createBattle(catalog,teams,seed=Date.now()){
  if(!Array.isArray(teams)||teams.length!==2||teams.some(t=>!t.length||t.length>5))throw Error('編成人数は1〜5人');
- const b={version:1,teams:teams.map(t=>t.map(x=>{const c=catalog.characters[x.id];if(!c)throw Error('不明なアイドル '+x.id);return person(c,x.level||1,x.song,x.songLv,x.talent)})),index:[0,0],turn:0,duel:1,turnCount:0,totalActions:0,rng:seed>>>0,winner:null,logs:[],last:[null,null],songHistory:[0,0]};
+ const b={version:1,teams:teams.map(t=>t.map(x=>{const c=catalog.characters[x.id];if(!c)throw Error('不明なアイドル '+x.id);return person(c,x.level||1,x.song,x.songLv,x.talent,x.gear,x.bond)})),index:[0,0],turn:0,duel:1,turnCount:0,totalActions:0,rng:seed>>>0,winner:null,logs:[],last:[null,null],songHistory:[0,0]};
  startDuel(b);return b;
 }
 function reset(a){a.flags={};a.normalCount=0;a.seq=[];a.lastAction=null;a.lastNormal=null;a.guard=0;a.guardCD=0;a.guardCount=0;a.nextCrit=0;a.weak=0;a.weakGauge=0;a.shield=0;a.nextPower=0;a.nextGauge=0;a.attrBoost={};a.diverse=[];a.nextHeal=0;a.stacks=0;}

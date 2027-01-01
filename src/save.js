@@ -1,4 +1,4 @@
-import {freshSave,migrateSave,validateSave} from './progression.js';
+import {freshSave,migrateSave,validateSave,SAVE_VERSION} from './progression.js';
 const KEY='idol-infinity-save-v1',DB='idol-infinity',STORE='saves';
 let database;
 async function db(){
@@ -15,6 +15,7 @@ export async function loadSave(){
  try{for(const k of ['current','backup']){const q=await readIdb(k);if(q)candidates.push(q)}}catch{}
  for(const k of [KEY,KEY+'-backup']){const q=readLocal(k);if(q)candidates.push(q)}
  candidates.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+ if(candidates[0]?.schemaVersion>SAVE_VERSION)throw Error('新しいバージョンで作成したセーブです。アプリを更新してください。');
  for(const x of candidates){try{return migrateSave(x)}catch{corrupt=true}}
  if(corrupt)throw Error('セーブデータを読み込めません。設定画面ではなく保存ファイルから復旧してください。');
  return freshSave();

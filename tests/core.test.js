@@ -41,9 +41,17 @@ test('daily cap, long-term XP curve, offline reward claim only once and capped a
  assert.ok(s.idols['jodol:kayo'].xp>0);
 });
 test('route settlement grants XP only once and final node requires live',()=>{
- const s=P.freshSave();P.startGame(s,cat,'dandol:kayo',gen(5));P.beginRun(s,cat,'rookie');P.selectNode(s,cat,'training');P.selectNode(s,cat,'rest');assert.deepEqual(P.optionsFor(s.run),[['live','決勝ライブ']]);
+ const s=P.freshSave();P.startGame(s,cat,'dandol:kayo',gen(5));P.beginRun(s,cat,'rookie');P.selectNode(s,cat,'training');s.run.choiceSeed=1;while(P.optionsFor(s.run)[1][0]!=='rest')s.run.choiceSeed++;P.selectNode(s,cat,'rest');assert.deepEqual(P.optionsFor(s.run),[['live','決勝ライブ']]);
  P.selectNode(s,cat,'live',gen(1));let n=0;while(s.battle.winner===null&&n++<900)step(s.battle,cat,chooseCPU(s.battle,cat));const b=P.settleBattle(s,cat);assert.equal(b.ended,true);assert.throws(()=>P.settleBattle(s,cat));assert.ok(s.idols['dandol:kayo'].xp>0);
 });
 test('save migration preserves unknown entries, IDs, assets and current route; rejects newer or broken format',()=>{
  const s=P.freshSave();P.startGame(s,cat,'jodol:kayo',gen(7));s.idols['future:rare']={xp:123,shards:0,obtainedAt:123};P.beginRun(s,cat,'rookie');s.money=12345;const copy=P.migrateSave(JSON.parse(JSON.stringify(s)));assert.deepEqual(copy,s);assert.equal(copy.idols['future:rare'].xp,123);assert.throws(()=>P.migrateSave({...s,schemaVersion:999}));assert.throws(()=>P.migrateSave({...s,jewels:-5}));
+});
+
+test('v1 migration and v2 equipment, periodic events and bond state',()=>{
+ const s=P.freshSave();P.startGame(s,cat,'jodol:kayo',gen(5));s.schemaVersion=1;s.catalogVersion='0.1';delete s.accessories;delete s.bonds;delete s.record.eventClears;
+ const m=P.migrateSave(s);assert.equal(m.schemaVersion,2);assert.deepEqual(m.party,s.party);assert.deepEqual(m.idols,s.idols);assert.equal(m.money,s.money);
+ m.money=10000;P.buyAccessory(m,'microphone');P.equipAccessory(m,m.party[0],'microphone');assert.equal(P.teamFor(m,cat)[0].gear.vocal,8);assert.throws(()=>P.equipAccessory(m,m.party[1],'microphone'));P.equipAccessory(m,m.party[0],null);P.equipAccessory(m,m.party[1],'microphone');
+ const ev=P.eventStages(m);assert.equal(ev.length,3);P.beginRun(m,cat,ev[0].id);assert.equal(P.runStage(m.run).id,ev[0].id);P.selectNode(m,cat,'live',gen(10));m.battle.winner=0;P.settleBattle(m,cat);assert.equal(m.bonds[P.bondKey(m.party[0],m.party[1])],1);
+ const opt=P.optionsFor(m.run);assert.deepEqual(P.optionsFor(P.migrateSave(m).run),opt);
 });

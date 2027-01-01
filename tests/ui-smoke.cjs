@@ -1,0 +1,25 @@
+const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
+(async()=>{
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ const context=await browser.newContext({viewport:{width:1280,height:720}});
+ await context.route('https://ginghum.github.io/IDOL/**',route=>route.abort());
+ const page=await context.newPage();let errs=[];page.on('pageerror',e=>errs.push(e.message));
+ await page.goto('http://127.0.0.1:8765/');await page.waitForSelector('.starter-grid');
+ await page.screenshot({path:'ui-starter.png'});
+ await page.locator('[data-act=begin]').click();await page.locator('[data-act=close-modal]').click();await page.waitForSelector('.home-layout');
+ await page.screenshot({path:'ui-home.png'});
+ await page.locator('nav [data-value=live]').click();await page.locator('[data-act=run][data-value=rookie]').click();await page.locator('[data-act=node][data-value=live]').click();
+ await page.waitForSelector('.battle-layout');await page.screenshot({path:'ui-battle.png'});
+ await page.locator('[data-act=auto]').click();await page.locator('[data-act=speed]').click();await page.locator('[data-act=speed]').click();await page.locator('[data-act=speed]').click();
+ await page.waitForSelector('.result-heading',{timeout:90000});await page.locator('[data-act=close-modal]').click();await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('idol-infinity-save-v1')||'null');return s&&s.record.wins+s.record.losses===1});await page.reload();await page.waitForSelector('.app-shell');
+ const snap=await page.evaluate(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')));
+ if(Object.keys(snap.idols).length!==5||snap.record.wins+snap.record.losses!==1)throw Error('Save round-trip mismatch');
+ if(snap.run)await page.locator('[data-act=run-end]').click();
+ await page.locator('nav [data-value=scout]').click();await page.locator('[data-act=draw][data-value="song:1"]').click();await page.waitForSelector('.draw-results');await page.locator('[data-act=close-modal]').click();await page.locator('nav [data-value=idols]').click();await page.screenshot({path:'ui-idols.png'});
+ await page.setViewportSize({width:390,height:844});await page.locator('nav [data-value=home]').click();await page.screenshot({path:'ui-mobile.png'});
+ const metrics=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,height:innerHeight,scrollHeight:document.documentElement.scrollHeight}));
+ if(metrics.scrollWidth>metrics.width||metrics.scrollHeight>metrics.height)throw Error('viewport overflow '+JSON.stringify(metrics));
+ await page.locator('nav [data-value=idols]').click();await page.screenshot({path:'ui-mobile-idols.png'});
+ console.log(JSON.stringify({errors:errs,metrics,saves:5,battleWins:snap.record.wins,battleLosses:snap.record.losses}));if(errs.length)throw Error(errs.join('\n'));
+ await browser.close();
+})().catch(e=>{console.error(e);process.exit(1)});
