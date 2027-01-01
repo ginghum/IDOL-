@@ -17,7 +17,7 @@ test('JST day, week, month boundaries and one-time claims',()=>{
 });
 test('v2 migration preserves unknown assets, in-progress run, records and currency',()=>{
  const s=P.freshSave(now);P.startGame(s,cat,'jodol:kayo',()=>.3);P.beginRun(s,cat,'rookie');s.idols['future:variant']={xp:671,shards:10};s.schemaVersion=2;delete s.activity;delete s.record.unitClears;
- const m=P.migrateSave(s);assert.equal(m.schemaVersion,9);assert.deepEqual(m.idols,s.idols);assert.deepEqual(m.run,s.run);assert.equal(m.jewels,s.jewels);assert.deepEqual(m.activity,A.emptyActivity());
+ const m=P.migrateSave(s);assert.equal(m.schemaVersion,10);assert.deepEqual(m.idols,s.idols);assert.deepEqual(m.run,s.run);assert.equal(m.jewels,s.jewels);assert.deepEqual(m.activity,A.emptyActivity());
 });
 test('achievement is based on owned data; title unlock and persistence',()=>{
  const s=P.freshSave(now);P.startGame(s,cat,'jodol:kayo',()=>.2);s.idols[s.party[0]].xp=P.XP_CAP;

@@ -10,7 +10,7 @@ const cat=catalogFrom(read('design/roster-jodol.json'),read('design/roster-dando
 const fresh=()=>{const s=P.freshSave();P.startGame(s,cat,'jodol:kayo',()=>.3);return s;};
 test('v7 migration keeps prior progress and starts history empty',()=>{
  const s=fresh();s.schemaVersion=7;delete s.scoutHistory;delete s.record.tourClears;s.activity.fans[s.party[0]]=123;s.styleTickets=2;P.beginRun(s,cat,'rookie');P.selectNode(s,cat,'live');
- const m=P.migrateSave(s);assert.equal(m.schemaVersion,9);assert.deepEqual(m.battle,s.battle);assert.deepEqual(m.fanclub,s.fanclub);assert.deepEqual(m.activity,s.activity);assert.deepEqual(m.scoutHistory,[]);assert.deepEqual(m.record.tourClears,{});
+ const m=P.migrateSave(s);assert.equal(m.schemaVersion,10);assert.deepEqual(m.battle,s.battle);assert.deepEqual(m.fanclub,s.fanclub);assert.deepEqual(m.activity,s.activity);assert.deepEqual(m.scoutHistory,[]);assert.deepEqual(m.record.tourClears,{});
 });
 test('scout history is capped at 30, immutable snapshots, no charge when insufficient',()=>{
  const s=fresh();s.jewels=50000;const before=s.jewels;const r=P.draw(s,cat,{series:'jodol',type:'idol',n:10},()=>.5);assert.equal(s.jewels,before-3000);assert.deepEqual(s.scoutHistory[0].results,r);assert.equal(s.scoutHistory[0].price,3000);r[0].id='fake';assert.notEqual(s.scoutHistory[0].results[0].id,'fake');
