@@ -63,6 +63,27 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  await page.locator('[data-act=train]').click();await page.waitForFunction(old=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')).saveRevision!==old,oldRevision);
  await second.locator('nav [data-value=idols]').click();await second.locator('[data-act=train]').click();await second.waitForSelector('.save-conflict');
  await second.close();
+ // Debug reward and opt-in reset, including a fresh reload and dedicated backup.
+ await page.locator('nav [data-value=settings]').click();
+ const pre=await page.evaluate(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')));
+ await page.locator('[data-act=debug-menu]').click();
+ await page.locator('#debug-code').fill('20069165');await page.locator('[data-act=debug-execute]').click();
+ await page.waitForSelector('#debug-code');
+ await page.locator('#debug-code').fill('20069164');await page.locator('[data-act=debug-execute]').click();
+ await page.waitForFunction(p=>{const s=JSON.parse(localStorage.getItem('idol-infinity-save-v1'));return s.jewels===p.jewels+1000000&&s.money===p.money+100000000},pre);
+ await page.waitForSelector('.modal',{state:'hidden'});
+ await page.locator('[data-act=maintenance-menu]').click();await page.locator('[data-act=reset-menu]').click();await page.locator('[data-act=reset-phrase]').click();
+ if(await page.locator('[data-act=reset-confirm]').isEnabled())throw Error('Reset button initially enabled');
+ await page.locator('#reset-phrase').fill('リセット');if(await page.locator('[data-act=reset-confirm]').isEnabled())throw Error('Wrong reset phrase accepted');
+ await page.locator('[data-act=close-modal]').click();
+ if(!(await page.evaluate(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')).started)))throw Error('Cancel reset lost save');
+ await page.locator('[data-act=maintenance-menu]').click();await page.locator('[data-act=reset-menu]').click();await page.locator('[data-act=reset-phrase]').click();
+ await page.locator('#reset-phrase').fill('データをリセット');await page.locator('[data-act=reset-confirm]').click();
+ await page.waitForSelector('.starter-grid');await page.reload();await page.waitForSelector('.starter-grid');
+ const reset=await page.evaluate(()=>({current:JSON.parse(localStorage.getItem('idol-infinity-save-v1')),backup:JSON.parse(localStorage.getItem('idol-infinity-save-v1-pre-reset'))}));
+ if(reset.current.started||reset.current.jewels!==180||reset.current.money!==1000||Object.keys(reset.current.idols).length||reset.backup.jewels!==pre.jewels+1000000)throw Error('Reset or backup invalid');
+ await page.locator('[data-act=recovery-menu]').click();const resetDownload=page.waitForEvent('download');await page.locator('[data-act=export-reset]').click();const resetFile=await resetDownload;const restored=JSON.parse(fs.readFileSync(await resetFile.path(),'utf8'));if(!restored.started||restored.jewels!==pre.jewels+1000000)throw Error('Reset backup not recoverable');
+
  console.log(JSON.stringify({errors:errs,metrics,saves:5,battleWins:snap.record.wins,battleLosses:snap.record.losses}));if(errs.length)throw Error(errs.join('\n'));
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

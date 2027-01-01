@@ -48,13 +48,16 @@ export function persist(s){
  const job=queue.catch(()=>{}).then(()=>globalThis.navigator?.locks?.request?globalThis.navigator.locks.request('idol-infinity-save-write',write):write());
  queue=job;return job;
 }
-export async function backupBeforeImport(s){
+async function backupSnapshot(s,key){
  if(!s)return;await queue.catch(()=>{});assertRevision(expected,(await current()).latest);
  const x=structuredClone(s);let ok=false;
- try{await storeIdb('pre-import',x);ok=true}catch{}
- try{localStorage.setItem(KEY+'-pre-import',JSON.stringify(x));ok=true}catch{}
- if(!ok)throw Error('取り込み前のバックアップに失敗しました。現在のデータをエクスポートしてください。');
+ try{await storeIdb(key,x);ok=true}catch{}
+ try{localStorage.setItem(KEY+'-'+key,JSON.stringify(x));ok=true}catch{}
+ if(!ok)throw Error('操作前のバックアップに失敗しました。現在のデータをエクスポートしてください。');
 }
+export const backupBeforeImport=s=>backupSnapshot(s,'pre-import');
+export const backupBeforeReset=s=>backupSnapshot(s,'pre-reset');
+export async function getResetBackup(){let a;try{a=await readIdb('pre-reset')}catch{}const x=chooseValidBackup([a,readLocal(KEY+'-pre-reset').value]);if(!x)throw Error('リセット前のバックアップはありません');return migrateSave(x);}
 export async function getPreviousBackup(){let a;try{a=await readIdb('backup')}catch{}const x=chooseValidBackup([a,readLocal(KEY+'-backup').value]);if(!x)throw Error('利用可能な前回バックアップはありません');return migrateSave(x);}
 export async function getImportBackup(){let a;try{a=await readIdb('pre-import')}catch{}const x=latest([a,readLocal(KEY+'-pre-import').value]);if(!x)throw Error('取り込み前のバックアップはありません');return migrateSave(x);}
 export function exportSave(s){validateSave(s);const blob=new Blob([JSON.stringify(s,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='IDOL-infinity-save-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
