@@ -14,6 +14,7 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  await page.waitForSelector('.result-heading',{timeout:90000});await page.locator('[data-act=close-modal]').click();await page.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('idol-infinity-save-v1')||'null');return s&&s.record.wins+s.record.losses===1});await page.reload();await page.waitForSelector('.app-shell');
  const snap=await page.evaluate(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')));
  if(Object.keys(snap.idols).length!==5||snap.record.wins+snap.record.losses!==1)throw Error('Save round-trip mismatch');
+ if(snap.run?.reward?.length){await page.waitForSelector('.relic-card');await page.screenshot({path:'ui-relic.png'});await page.locator('[data-act=relic]').first().click();await page.waitForFunction(()=>Object.keys(JSON.parse(localStorage.getItem('idol-infinity-save-v1')).run.relics).length>0);}
  if(snap.run)await page.locator('[data-act=run-end]').click();
  await page.locator('nav [data-value=home]').click();await page.locator('.quick-grid [data-value=activity]').click();
  await page.waitForSelector('.mission-card');await page.screenshot({path:'ui-activity.png'});
@@ -22,6 +23,8 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  await page.locator('nav [data-value=live]').click();await page.locator('[data-act=stage-mode][data-value=unit]').first().click();await page.waitForSelector('[data-act=run][data-value^="unit:"]');await page.screenshot({path:'ui-unit.png'});
  
  await page.locator('nav [data-value=scout]').click();await page.locator('[data-act=draw][data-value="song:1"]').click();await page.waitForSelector('.draw-results');await page.locator('[data-act=close-modal]').click();await page.locator('nav [data-value=idols]').click();await page.screenshot({path:'ui-idols.png'});
+ await page.locator('[data-act=preset-menu]').click();await page.locator('[data-act=preset-save][data-value="1"]').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')).presets?.[1]?.length===5);await page.screenshot({path:'ui-presets.png'});await page.locator('[data-act=preset-load][data-value="1"]').click();
+ await page.locator('nav [data-value=songs]').click();await page.locator('[data-act=song-owned][data-value=all]').click();await page.locator('[data-act=song-detail]').first().click();await page.waitForSelector('.song-detail');await page.locator('[data-act=close-modal]').click();await page.screenshot({path:'ui-songs.png'});
  await page.setViewportSize({width:390,height:844});await page.locator('nav [data-value=home]').click();await page.screenshot({path:'ui-mobile.png'});
  const metrics=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,height:innerHeight,scrollHeight:document.documentElement.scrollHeight}));
  if(metrics.scrollWidth>metrics.width||metrics.scrollHeight>metrics.height)throw Error('viewport overflow '+JSON.stringify(metrics));

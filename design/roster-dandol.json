@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "balanceVersion": "design-0.1.0",
+  "balanceVersion": "balance-0.5.0",
   "status": "provisional-design-data",
   "sourceRepository": "ginghum/IDOL",
   "sourceCommit": "34a2854",
@@ -268,9 +268,9 @@
       "unitId": "dandol:armeo",
       "unitName": "armeo",
       "stats": {
-        "vocal": 53,
-        "dance": 88,
-        "charm": 59,
+        "vocal": 57,
+        "dance": 81,
+        "charm": 62,
         "technique": 73,
         "mental": 35,
         "stamina": 52
@@ -279,7 +279,7 @@
         "id": "dandol:mimizuku:passive",
         "name": "影渡り",
         "trigger": "first_action",
-        "rule": "相手よりダンスが高ければ対決初手が先攻になり、初回アピール威力+10%。"
+        "rule": "相手よりダンスが高い最初の対決で先攻（ステージ1回）。相手よりダンスが高い対決で初回通常アピール威力+10%。"
       },
       "signatureSongId": "dandol:mimizuku:song1",
       "sourcePortrait": "assets/art/dandol/idol-fukurou.webp",
@@ -486,16 +486,16 @@
       "stats": {
         "vocal": 80,
         "dance": 72,
-        "charm": 75,
+        "charm": 68,
         "technique": 74,
         "mental": 35,
-        "stamina": 24
+        "stamina": 31
       },
       "passive": {
         "id": "dandol:shio:passive",
         "name": "涼しい最強",
         "trigger": "hp_high",
-        "rule": "自身のHPが90%以上の間、会心率+8ポイント。"
+        "rule": "自身のHPが70%以上の間、会心率+12ポイント。"
       },
       "signatureSongId": "dandol:shio:song1",
       "sourcePortrait": "assets/art/dandol/idol-shio.webp",
@@ -657,7 +657,7 @@
         "id": "dandol:mitama:passive",
         "name": "夕飯の常夜灯",
         "trigger": "ally_defeated",
-        "rule": "出場時、次に控える味方1人の最大HPの8%を回復する（対象なしなら自身回復4%）。"
+        "rule": "出場時、次に控える味方1人の最大HPの8%を回復する（対象なしなら自身回復4%）。 控えへの余剰回復は次の登場時の軽減に変換（最大18%）。"
       },
       "signatureSongId": "dandol:mitama:song1",
       "sourcePortrait": "assets/art/dandol/idol-mitama.webp",
@@ -873,7 +873,7 @@
         "id": "dandol:yuu:passive",
         "name": "元気のおすそわけ",
         "trigger": "victory",
-        "rule": "勝利時、次に控える味方のHPを最大HPの8%回復（対象なしなら自身4%）。"
+        "rule": "勝利時、次に控える味方のHPを最大HPの8%回復（対象なしなら自身4%）。 控えへの余剰回復は次の登場時の軽減に変換（最大18%）。"
       },
       "signatureSongId": "dandol:yuu:song1",
       "sourcePortrait": "assets/art/dandol/idol-yuu.webp",
@@ -1062,7 +1062,7 @@
         "id": "dandol:maimai:passive",
         "name": "君のぶんも",
         "trigger": "guard",
-        "rule": "ガードするごとに次に控える味方のHPを最大HPの3%回復（ステージ3回まで）。"
+        "rule": "ガードするごとに次に控える味方のHPを最大HPの3%回復（ステージ3回まで）。 控えへの余剰回復は次の登場時の軽減に変換（最大18%）。"
       },
       "signatureSongId": "dandol:maimai:song1",
       "sourcePortrait": "assets/art/dandol/idol-maimai.webp",
@@ -1161,10 +1161,10 @@
       "stats": {
         "vocal": 79,
         "dance": 74,
-        "charm": 82,
+        "charm": 77,
         "technique": 61,
         "mental": 41,
-        "stamina": 23
+        "stamina": 28
       },
       "passive": {
         "id": "dandol:ageha:passive",

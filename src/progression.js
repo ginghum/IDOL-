@@ -1,12 +1,12 @@
 import {clamp,createBattle,simulate} from './battle.js';
 import {emptyActivity,activityTick,awardFans} from './activity.js';
-export const SAVE_VERSION=3,MAX_LEVEL=100,MAX_SONG_LEVEL=20;
+export const SAVE_VERSION=4,MAX_LEVEL=100,MAX_SONG_LEVEL=20;
 export const XP_CAP=1200000,SCOUT_PRICE=300,SONG_PRICE=180,TRAIN_PRICE=450,TRAIN_XP=240;
 export const xpAt=l=>Math.round(XP_CAP*Math.pow((clamp(l,1,100)-1)/99,2.4));
 export function levelAt(xp){let lo=1,hi=100;while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(xpAt(mid)<=xp)lo=mid;else hi=mid-1}return lo;}
 const dateKey=now=>new Date(now+9*3600000).toISOString().slice(0,10);
 const unique=(arr)=>[...new Set(arr)];
-export function freshSave(now=Date.now()){return {schemaVersion:SAVE_VERSION,catalogVersion:'0.3',id:globalThis.crypto?.randomUUID?.()||'save-'+now,createdAt:now,updatedAt:now,started:false,money:1000,jewels:180,medals:0,universal:0,idols:{},songs:{},accessories:{},bonds:{},activity:emptyActivity(),party:[],favorite:null,levels:{studio:1,office:1},record:{wins:0,losses:0,clears:{},eventClears:{},unitClears:{},peak:0,draws:0,songDraws:0},daily:{date:dateKey(now),rewardedWins:0},offline:null,run:null,battle:null,settings:{speed:1,auto:false}}}
+export function freshSave(now=Date.now()){return {schemaVersion:SAVE_VERSION,catalogVersion:'0.5',id:globalThis.crypto?.randomUUID?.()||'save-'+now,createdAt:now,updatedAt:now,started:false,money:1000,jewels:180,medals:0,universal:0,idols:{},songs:{},accessories:{},bonds:{},activity:emptyActivity(),party:[],presets:{},favorite:null,levels:{studio:1,office:1},record:{wins:0,losses:0,clears:{},eventClears:{},unitClears:{},peak:0,draws:0,songDraws:0},daily:{date:dateKey(now),rewardedWins:0},offline:null,run:null,battle:null,settings:{speed:1,auto:false}}}
 export function validateSave(x){
  if(!x||typeof x!=='object'||!Number.isInteger(x.schemaVersion)||x.schemaVersion<1||x.schemaVersion>SAVE_VERSION)throw Error('セーブ形式またはバージョンが不明です');
  if(!x.id||!x.idols||!x.songs||!Array.isArray(x.party)||!x.record||!x.daily||!x.levels)throw Error('セーブの必須データがありません');
@@ -19,6 +19,7 @@ export function migrateSave(x){
  const next=validateSave(structuredClone(x));
  if(next.schemaVersion===1){next.accessories??={};next.bonds??={};next.record.eventClears??={};next.schemaVersion=2;next.catalogVersion='0.2';}
  if(next.schemaVersion===2){next.activity??=emptyActivity();next.record.unitClears??={};next.schemaVersion=3;next.catalogVersion='0.3';}
+ if(next.schemaVersion===3){next.presets??={};next.schemaVersion=4;next.catalogVersion='0.5';}
  return next;
 }
 const pick=(a,rng)=>a[Math.min(a.length-1,Math.floor(rng()*a.length))];
@@ -60,12 +61,17 @@ export function setParty(s,cat,ids){
  if(!Array.isArray(ids)||ids.length<1||ids.length>5||unique(ids).length!==ids.length||ids.some(x=>!s.idols[x]||!cat.characters[x]))throw Error('編成が不正です');
  if(s.run||s.battle)throw Error('ライブ進行中は編成変更できません');s.party=[...ids];
 }
+export const PRESET_SLOTS=6;
+const slotKey=slot=>{if(!Number.isInteger(slot)||slot<1||slot>PRESET_SLOTS)throw Error('編成枠が不正です');return String(slot)};
+export function savePreset(s,cat,slot){const k=slotKey(slot);if(!s.party.length||s.party.some(id=>!cat.characters[id]||!s.idols[id]))throw Error('編成が不正です');s.presets??={};s.presets[k]=[...s.party];}
+export function loadPreset(s,cat,slot){const k=slotKey(slot),ids=s.presets?.[k];if(!ids?.length)throw Error('未登録の編成です');setParty(s,cat,ids)}
+export function clearPreset(s,slot){const k=slotKey(slot);if(s.presets)delete s.presets[k];}
 export function equip(s,cat,id,songId){if(!s.idols[id]||!s.songs[songId]||!cat.songMap[songId])throw Error('未所持');if(s.run||s.battle)throw Error('ライブ中は変更不可');s.idols[id].song=songId;}
 export function train(s,id,amount=1){
  if(!s.idols[id])throw Error('未所持');if(![1,10].includes(amount))throw Error('特訓回数が不正です');if(s.run||s.battle)throw Error('遠征中は特訓できません');const cost=TRAIN_PRICE*amount;if(s.money<cost)throw Error('マネー不足');if(s.idols[id].xp>=XP_CAP)throw Error('最大レベルです');
  s.money-=cost;activityTick(s,'train',amount);s.idols[id].xp=Math.min(XP_CAP,s.idols[id].xp+Math.round(TRAIN_XP*amount*(1+.05*(s.levels.studio-1))));
 }
-export function awaken(s,id){const a=s.idols[id];if(!a||a.talent>=5)throw Error('これ以上開花できません');const cost=15+5*a.talent;const use=Math.min(a.shards,cost);if(s.universal<cost-use)throw Error('才能の欠片不足');a.shards-=use;s.universal-=cost-use;a.talent++;}
+export function awaken(s,id){if(s.run||s.battle)throw Error('遠征中は才能開花できません');const a=s.idols[id];if(!a||a.talent>=5)throw Error('これ以上開花できません');const cost=15+5*a.talent;const use=Math.min(a.shards,cost);if(s.universal<cost-use)throw Error('才能の欠片不足');a.shards-=use;s.universal-=cost-use;a.talent++;}
 export function levelFacility(s,key){
  if(!['studio','office'].includes(key))throw Error('施設なし');const lv=s.levels[key];if(lv>=10)throw Error('最大レベル');const price=1200*lv*lv;if(s.money<price)throw Error('マネー不足');s.money-=price;s.levels[key]++;
 }
@@ -120,14 +126,38 @@ function cpuTeam(cat,st,depth,count=5,rng=Math.random){
  const groups=Object.values(cat.chars.reduce((a,c)=>{(a[c.unitId]??=[]).push(c);return a},{}));
  const group=st.unitId?groups.find(g=>g[0].unitId===st.unitId)||pick(groups,rng):pick(groups,rng);
  const selected=unique([...shuffle(group,rng).map(c=>c.id),...shuffle(cat.chars,rng).map(c=>c.id)]).slice(0,count);
- return selected.map(id=>({id,level:clamp(st.level+depth*2+Math.floor(rng()*3)-1,1,100),song:cat.characters[id].signatureSongId,songLv:clamp(1+Math.floor(depth/2),1,20)}));
+ return selected.map(id=>({id,level:clamp(st.level+depth+Math.floor(rng()*3)-2,1,100),song:cat.characters[id].signatureSongId,songLv:clamp(1+Math.floor(depth/2),1,20)}));
 }
 export function beginRun(s,cat,id){
  const st=[...stages,...eventStages(s),...unitStages(cat)].find(x=>x.id===id);if(!st||!stageUnlocked(s,st,cat)||s.run||s.battle||!teamFor(s,cat).length)throw Error('遠征を開始できません');
- s.run={stageId:id,stage:{...st},depth:0,choiceSeed:Date.now(),xp:0,money:0,cleared:0,boost:0,party:[...s.party],condition:{},pending:false};
+ s.run={stageId:id,stage:{...st},depth:0,choiceSeed:Date.now(),xp:0,money:0,cleared:0,boost:0,party:[...s.party],condition:{},pending:false,relics:{},reward:null};
 }
+// Run-only coaching cards: never affect permanent XP, currencies or collection.
+export const RELICS=[
+ {id:'vocal',label:'ボーカルレッスン',stat:'vocal',value:4,icon:0},
+ {id:'dance',label:'ダンスレッスン',stat:'dance',value:4,icon:1},
+ {id:'charm',label:'表現レッスン',stat:'charm',value:4,icon:2},
+ {id:'technique',label:'リズム特訓',stat:'technique',value:4,icon:5},
+ {id:'mental',label:'集中トレーニング',stat:'mental',value:4,icon:4},
+ {id:'stamina',label:'体力づくり',stat:'stamina',value:4,icon:3},
+ {id:'gauge',label:'開幕の歓声',value:6,icon:9},
+ {id:'rest',label:'休息の心得',value:4,icon:11}
+];
+export const relicCount=(r,id)=>r?.relics?.[id]||0;
+export function relicChoices(r){return (r?.reward||[]).map(id=>RELICS.find(x=>x.id===id)).filter(Boolean)}
+export function rollRelics(r){
+ const a=RELICS.filter(x=>relicCount(r,x.id)<3).map(x=>x.id);
+ let seed=(r.choiceSeed^Math.imul(r.depth+1,2654435761))>>>0;
+ const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ return shuffle(a,rng).slice(0,3);
+}
+export function selectRelic(s,id){
+ const r=s.run;if(!r||s.battle||!r.reward?.includes(id)||!RELICS.some(x=>x.id===id)||relicCount(r,id)>=3)throw Error('ボーナスを選択できません');
+ r.relics??={};r.relics[id]=relicCount(r,id)+1;r.reward=null;
+}
+export function relicText(x){return x.stat?({vocal:'歌唱',dance:'ダンス',charm:'魅力',technique:'技術',mental:'精神',stamina:'体力'}[x.stat])+' +'+x.value:x.id==='gauge'?'ライブ開始ゲージ +'+x.value:'勝利時のコンディション回復 +'+x.value+'%'}
 export function optionsFor(run){
- const r=run.depth,st=runStage(run);
+ if(run.reward?.length)return [];const r=run.depth,st=runStage(run);
  if(st?.nodes&&r===st.nodes-1)return [['live','決勝ライブ']];
  if(r===0)return [['live','ライブ'],['training','特訓']];
  // Seeded per node; reload changes neither the choice nor the outcome.
@@ -140,9 +170,10 @@ export function selectNode(s,cat,type,rng=Math.random){
  if(type==='draw'){const n=((run.choiceSeed+run.depth*17)>>>0)%3;run.boost=Math.min(4,run.boost+n+1);run.depth++;return{type,message:'抽選結果：遠征強化 +'+(n+1)}}
  if(type==='training'){run.boost=Math.min(4,run.boost+1);run.depth++;return{type}}
  if(type==='rest'){for(const id of run.party)run.condition[id]=Math.min(1,(run.condition[id]??1)+.3);run.depth++;return{type}}
- const players=teamFor(s,cat,run.party),cpus=cpuTeam(cat,st,run.depth+(type==='elite'?2:0),Math.min(5,st.rank===1?3:players.length),rng);
+ const players=teamFor(s,cat,run.party).map(p=>{const gear={...p.gear};for(const x of RELICS)if(x.stat)gear[x.stat]=(gear[x.stat]||0)+x.value*relicCount(run,x.id);return {...p,gear}}),cpus=cpuTeam(cat,st,run.depth+(type==='elite'?2:0),Math.min(5,st.rank===1?3:players.length),rng);
  s.battle=createBattle(cat,[players,cpus],Math.floor(rng()*4294967296));
- for(const p of s.battle.teams[0]){if(run.boost)p.gauge=clamp(p.gauge+run.boost*5,0,100);p.nextPower+=run.boost*.04;p.hp=Math.max(1,Math.round(p.maxHp*(run.condition[p.id]??1)));}
+ if(!st.unitId&&!st.event&&st.id!=='infinity'&&type!=='elite'){const final=st.nodes&&run.depth===st.nodes-1;for(const p of s.battle.teams[1])p.hp=Math.round(p.maxHp*(final?.91:.79));}
+ for(const p of s.battle.teams[0]){p.gauge=clamp(p.gauge+run.boost*5+relicCount(run,'gauge')*6,0,100);p.nextPower+=run.boost*.04;p.runBoost=run.boost;if(p===s.battle.teams[0][0])p.stageFlags.runBoost=1;p.hp=Math.max(1,Math.round(p.maxHp*(run.condition[p.id]??1)));}
  run.pending=true;return{type:'battle'};
 }
 export function grantXp(s,ids,amount){
@@ -160,11 +191,12 @@ export function settleBattle(s,cat,now=Date.now()){
  const oldFans=Object.values(s.activity?.fans||{}).reduce((n,v)=>n+v,0);awardFans(s,r.party,b.teams[0].slice(0,Math.min(b.teams[0].length,b.index[0]+1)).map(x=>x.id),win,st.level);activityTick(s,'fans',Object.values(s.activity.fans).reduce((n,v)=>n+v,0)-oldFans,now);activityTick(s,'live',1,now);if(win)activityTick(s,'win',1,now);
  const xp=Math.round((380+st.level*12+r.depth*30)*(win?1:.25)),money=Math.round((250+st.level*8)*(win?1:.2));
  grantXp(s,r.party,xp);s.money+=money;r.xp+=xp;r.money+=money;
- let jewels=0;if(win){s.bonds??={};for(let i=0;i<r.party.length;i++)for(let j=i+1;j<r.party.length;j++){const k=bondKey(r.party[i],r.party[j]);s.bonds[k]=Math.min(75,(s.bonds[k]||0)+1)}for(const p of b.teams[0])r.condition[p.id]=Math.min(1,Math.max(.38,p.hp/p.maxHp+.22));s.record.wins++;jewels=dailyReward(s,now);r.depth++;r.cleared++;s.record.peak=Math.max(s.record.peak,r.depth*(st.rank===21?1:0));}
+ let jewels=0;if(win){s.bonds??={};for(let i=0;i<r.party.length;i++)for(let j=i+1;j<r.party.length;j++){const k=bondKey(r.party[i],r.party[j]);s.bonds[k]=Math.min(75,(s.bonds[k]||0)+1)}for(const p of b.teams[0])r.condition[p.id]=Math.min(1,Math.max(.78,p.hp/p.maxHp+.45+relicCount(r,'rest')*.04));s.record.wins++;jewels=dailyReward(s,now);r.depth++;r.cleared++;s.record.peak=Math.max(s.record.peak,r.depth*(st.rank===21?1:0));}
  else s.record.losses++;
  s.battle=null;r.pending=false;
  let ended=!win||!!(st.nodes&&r.depth>=st.nodes);
  if(ended&&win){activityTick(s,'clear',1,now);if(st.unitId)activityTick(s,'unit',1,now);const records=st.unitId?(s.record.unitClears??={}):st.event?(s.record.eventClears??={}):s.record.clears;const first=!records[st.id];records[st.id]=(records[st.id]||0)+1;if(first){const bonus=st.unitId?30*st.tier:st.event?(st.event==='monthly'?60:0):90;s.jewels+=bonus;jewels+=bonus;s.medals+=st.unitId?3*st.tier:st.event==='monthly'?15:st.event==='weekly'?8:st.event==='daily'?3:5}}
+ if(win&&!ended){r.relics??={};r.reward=rollRelics(r);}
  const result={win,xp,money,jewels,ended,depth:r.depth,stage:st.name};if(ended)s.run=null;return result;
 }
 export function endRun(s){if(s.battle)throw Error('ライブ中です');s.run=null;}

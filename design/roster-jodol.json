@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "balanceVersion": "design-0.1.0",
+  "balanceVersion": "balance-0.5.0",
   "status": "provisional-design-data",
   "sourceRepository": "ginghum/IDOL",
   "sourceCommit": "34a2854",
@@ -63,7 +63,7 @@
         "id": "jodol:hikari:passive",
         "name": "恐怖の向こう",
         "trigger": "hp_cross_50",
-        "rule": "自身のHPが初めて50%以下になった時、ゲージ+25、次のアピールの威力+20%（対決1回）。"
+        "rule": "自身のHPが初めて50%以下になった時、ゲージ+18、次のアピール威力+15%（対決1回）。"
       },
       "signatureSongId": "jodol:hikari:song1",
       "sourcePortrait": "assets/art/idol-hikari.webp",
@@ -90,7 +90,7 @@
         "id": "jodol:aya:passive",
         "name": "後ろにいるから",
         "trigger": "defeat",
-        "rule": "敗退時、次に出る味方のHPを最大HPの12%回復し、ゲージ+15。"
+        "rule": "敗退時、次に出る味方のHPを最大HPの12%回復し、ゲージ+15。 控えへの余剰回復は次の登場時の軽減に変換（最大18%）。"
       },
       "signatureSongId": "jodol:aya:song1",
       "sourcePortrait": "assets/art/idol-aya.webp",
@@ -322,10 +322,10 @@
       "unitId": "jodol:anastasia",
       "unitName": "Anastasia",
       "stats": {
-        "vocal": 50,
-        "dance": 81,
-        "charm": 52,
-        "technique": 83,
+        "vocal": 54,
+        "dance": 77,
+        "charm": 56,
+        "technique": 79,
         "mental": 44,
         "stamina": 50
       },
@@ -927,7 +927,7 @@
         "id": "jodol:chris:passive",
         "name": "掌の灯",
         "trigger": "defeat",
-        "rule": "敗退時、HPの最も低い生存味方を最大HPの14%回復。"
+        "rule": "敗退時、HPの最も低い生存味方を最大HPの14%回復。 控えへの余剰回復は次の登場時の軽減に変換（最大18%）。"
       },
       "signatureSongId": "jodol:chris:song1",
       "sourcePortrait": "assets/art/idol-chris.webp",
@@ -1297,9 +1297,9 @@
         "vocal": 82,
         "dance": 66,
         "charm": 73,
-        "technique": 76,
+        "technique": 71,
         "mental": 35,
-        "stamina": 28
+        "stamina": 33
       },
       "passive": {
         "id": "jodol:ageha:passive",
@@ -1403,17 +1403,17 @@
       "unitName": "我らの声はあの宇宙に届く。",
       "stats": {
         "vocal": 83,
-        "dance": 72,
-        "charm": 82,
+        "dance": 67,
+        "charm": 76,
         "technique": 69,
-        "mental": 29,
-        "stamina": 25
+        "mental": 32,
+        "stamina": 33
       },
       "passive": {
         "id": "jodol:mizuchi:passive",
         "name": "傑作の主役",
         "trigger": "victory",
-        "rule": "自身が対決に勝つごとに必殺技威力+6%（ステージ最大18%）。"
+        "rule": "必殺技威力+10%。自身が対決に勝つごとにさらに+6%（追加分はステージ最大18%）。"
       },
       "signatureSongId": "jodol:mizuchi:song1",
       "sourcePortrait": "assets/art/idol-mizuchi.webp",

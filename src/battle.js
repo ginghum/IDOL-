@@ -10,6 +10,7 @@ const log=(b,t)=>{b.logs.push(t);if(b.logs.length>100)b.logs.shift()};
 const announce=(b,a,msg)=>log(b,'✦ '+a.name+'：'+msg);
 const gain=(a,n)=>a.gauge=clamp(a.gauge+Math.round(n),0,100);
 const heal=(a,n)=>{const before=a.hp;a.hp=clamp(a.hp+Math.max(0,Math.round(n)),0,a.maxHp);return a.hp-before};
+const supportHeal=(b,a,n)=>{const h=heal(a,n);const excess=Math.max(0,n-h);if(b.version!==1&&excess>0)a.carryShield=Math.max(a.carryShield||0,Math.min(.18,excess/a.maxHp));return h};
 const clearWeak=a=>{a.weak=0;a.weakGauge=0};
 const next=(b,s)=>b.teams[s].slice(b.index[s]+1).find(a=>a.hp>0);
 const lost=(b,s)=>b.index[s];
@@ -18,15 +19,16 @@ const active=(b,s)=>b.teams[s][b.index[s]];
 const stack=(a,k,n,limit=1)=>{a[k]=Math.min((a[k]||0)+n,limit)};
 const flag=(a,k,limit=1)=>{if((a.flags[k]||0)>=limit)return false;a.flags[k]=(a.flags[k]||0)+1;return true};
 const stageFlag=(a,k,limit=1)=>{if((a.stageFlags[k]||0)>=limit)return false;a.stageFlags[k]=(a.stageFlags[k]||0)+1;return true};
+function mixSeed(n){n=(n>>>0)^0x9e3779b9;n=Math.imul(n^(n>>>16),0x85ebca6b);n=Math.imul(n^(n>>>13),0xc2b2ae35);return (n^(n>>>16))>>>0;}
 export function rng(b){let n=b.rng>>>0;n=(Math.imul(1664525,n)+1013904223)>>>0;b.rng=n;return n/4294967296}
 export function person(c,level=1,song=null,songLv=1,talent=0,gear={},bond=0){
  const stats=Object.fromEntries(STATS.map(k=>[k,Math.round(c.stats[k]*(1+1.25*(clamp(level,1,100)-1)/99)*(1+.02*clamp(talent,0,5)+clamp(bond,0,.05)))+(gear[k]||0)]));
- const maxHp=180+4*stats.stamina;
+ const maxHp=Math.round(260+1.5*stats.stamina+.4*stats.mental);
  return {id:c.id,name:c.shortName,unit:c.unitId,series:c.series,stats,level,maxHp,hp:maxHp,gauge:0,song:song||c.signatureSongId,songLv,wins:0,stageNormal:0,songsUsed:0,prevNormal:null,stageFlags:{},carry:0,flags:{},normalCount:0,seq:[],lastAction:null,lastNormal:null,lastDamage:0,guard:0,guardCD:0,guardCount:0,nextPower:0,nextCrit:0,nextGauge:0,nextHeal:0,weak:0,weakGauge:0,shield:0,ultimateBoost:0,attrBoost:{},stacks:0};
 }
 export function createBattle(catalog,teams,seed=Date.now()){
  if(!Array.isArray(teams)||teams.length!==2||teams.some(t=>!t.length||t.length>5))throw Error('編成人数は1〜5人');
- const b={version:1,teams:teams.map(t=>t.map(x=>{const c=catalog.characters[x.id];if(!c)throw Error('不明なアイドル '+x.id);return person(c,x.level||1,x.song,x.songLv,x.talent,x.gear,x.bond)})),index:[0,0],turn:0,duel:1,turnCount:0,totalActions:0,rng:seed>>>0,winner:null,logs:[],last:[null,null],songHistory:[0,0]};
+ const b={version:2,teams:teams.map(t=>t.map(x=>{const c=catalog.characters[x.id];if(!c)throw Error('不明なアイドル '+x.id);return person(c,x.level||1,x.song,x.songLv,x.talent,x.gear,x.bond)})),index:[0,0],turn:0,duel:1,turnCount:0,totalActions:0,rng:mixSeed(seed),winner:null,logs:[],last:[null,null],songHistory:[0,0]};
  startDuel(b);return b;
 }
 function reset(a){a.flags={};a.normalCount=0;a.seq=[];a.lastAction=null;a.lastNormal=null;a.guard=0;a.guardCD=0;a.guardCount=0;a.nextCrit=0;a.weak=0;a.weakGauge=0;a.shield=0;a.nextPower=0;a.nextGauge=0;a.attrBoost={};a.diverse=[];a.nextHeal=0;a.stacks=0;}
@@ -35,23 +37,25 @@ function startDuel(b){
  for(const x of [a,d]){reset(x);gain(x,x.carry||0);x.carry=0;}
  b.turnCount=0;
  const speed=x=>.7*x.stats.technique+.3*x.stats.dance;
- b.turn=speed(a)===speed(d)?(rng(b)<.5?0:1):speed(a)>speed(d)?0:1;
- if(a.id==='dandol:mimizuku'&&a.stats.dance>d.stats.dance)b.turn=0;
- if(d.id==='dandol:mimizuku'&&d.stats.dance>a.stats.dance)b.turn=1;
+ if(b.version===1)b.turn=speed(a)===speed(d)?(rng(b)<.5?0:1):speed(a)>speed(d)?0:1;
+ else b.turn=rng(b)<clamp(.5+(speed(a)-speed(d))*.004,.25,.75)?0:1;
+ if(a.id==='dandol:mimizuku'&&a.stats.dance>d.stats.dance&&(b.version===1||stageFlag(a,'shadowEntry')))b.turn=0;
+ if(d.id==='dandol:mimizuku'&&d.stats.dance>a.stats.dance&&(b.version===1||stageFlag(d,'shadowEntry')))b.turn=1;
+ if(b.version!==1)for(const x of [a,d]){if(x.runBoost&&!x.stageFlags.runBoost){x.nextPower+=x.runBoost*.04;x.stageFlags.runBoost=1}if(x.carryShield){x.shield=Math.max(x.shield,x.carryShield);x.carryShield=0;}}
  for(let s=0;s<2;s++){const x=active(b,s),y=active(b,1-s);entry(b,x,y,s);}
  log(b,'LIVE '+b.duel+'　'+a.name+' vs '+d.name);
 }
 function entry(b,a,d,s){
  const prev=b.last[s];const n=next(b,s);
  switch(a.id){
- case 'jodol:kayo':if(a.stats.charm<d.stats.charm)a.nextPower=.25;else gain(a,12);break;
+ case 'jodol:kayo':if(a.stats.charm<d.stats.charm)a.nextPower+=.25;else gain(a,12);break;
  case 'jodol:shio':if(a.gauge<d.gauge)gain(a,20);break;
  case 'jodol:tenko':gain(a,Math.min(24,(b.songHistory[s]-a.songsUsed)*6));break;
  case 'jodol:mitsuha':a.attrBoost[maxAttr(d)]=.10;break;
  case 'jodol:mimino':if(lost(b,s)>=2){heal(a,a.maxHp*.1);gain(a,12)}break;
  case 'jodol:ichiru':if(prev)gain(a,prev.unit===a.unit?24:12);break;
  case 'dandol:tenko':gain(a,5*b.teams[s].slice(b.index[s]+1).filter(x=>x.hp>0).length);break;
- case 'dandol:mitama':if(n)heal(n,n.maxHp*.08);else heal(a,a.maxHp*.04);break;
+ case 'dandol:mitama':if(n)supportHeal(b,n,n.maxHp*.08);else heal(a,a.maxHp*.04);break;
  case 'dandol:kokone':a.resistAttr=maxAttr(d);break;
  case 'dandol:queen':if(prev&&(prev.level<a.level||(prev.level===a.level&&sum(prev)<sum(a))))gain(a,20);break;
  case 'dandol:ichiru':if(prev)gain(a,prev.series==='jodol'?20:prev.unit===a.unit?8:12);break;
@@ -82,10 +86,10 @@ function preNormal(b,a,d,attr){
  case 'dandol:machi':if(a.normalCount<2)pierce=Math.max(pierce,1/3);break;
  case 'dandol:mimizuku':if(!a.normalCount&&a.stats.dance>d.stats.dance)boost+=.1;break;
  case 'dandol:hibiki':if(a.lastNormal===attr&&a.stacks===2)boost+=.25;break;
- case 'dandol:shio':if(pct(a)>=.9)crit+=.08;break;
+ case 'dandol:shio':if(pct(a)>=(b.version===1?.9:.70))crit+=b.version===1?.08:.12;break;
  case 'dandol:chie':if(!a.normalCount&&p?.lastNormal===attr)boost+=.25;break;
  case 'dandol:mitsuha':if(!a.normalCount&&pct(d)===1&&attr==='dance')boost+=.28;break;
- case 'dandol:rai':if(!a.normalCount&&p)flat=Math.min((p.lastDamage||0)*.1,basePower(a,attr)*.25);break;
+ case 'dandol:rai':if(!a.normalCount&&p)flat=Math.min((p.lastDamage||0)*.1,basePower(a,attr,b)*.25);break;
  case 'dandol:chitose':if(!a.normalCount){boost+=Math.min(.18,(a.stageFlags.memCritical||0)*.06);a.stageFlags.memCritical=0}break;
  case 'dandol:hana':if(attr==='charm')charge+=pct(a)>=.5?7:5;break;
  case 'dandol:kazuna':if(a.lastNormal&&a.lastNormal!==attr)crit+=.1;break;
@@ -98,10 +102,10 @@ function preNormal(b,a,d,attr){
  if(a.weakGauge){charge-=a.weakGauge;a.weakGauge=0}
  return {boost:clamp(boost,-.5,1.5),crit,charge,flat,pierce};
 }
-const basePower=(a,k)=>20+.64*a.stats[k]+.16*a.stats.technique;
+const basePower=(a,k,b)=>b?.version===1?20+.64*a.stats[k]+.16*a.stats.technique:32+.55*a.stats[k]+.18*a.stats.technique+.05*(a.stats.vocal+a.stats.dance+a.stats.charm)/3;
 const isBuff=a=>a.nextPower>0||a.nextCrit>0||a.shield>0||a.ultimateBoost>0||a.nextGauge>0;
-function mitigation(a,d,attr,ultimate,pierce){
- let base=Math.min(.28,d.stats.mental/(d.stats.mental+300)*.7);let extra=0;
+function mitigation(a,d,attr,ultimate,pierce,b){
+ let base=b?.version===1?Math.min(.28,d.stats.mental/(d.stats.mental+300)*.7):Math.min(.29,d.stats.mental/(d.stats.mental+240)*.75);let extra=0;
  if(d.guard){extra+=d.guard;d.guard=0}
  if(d.shield){extra+=d.shield;d.shield=0}
  if(d.id==='dandol:kokone'&&d.resistAttr===attr)extra+=.10;
@@ -134,7 +138,7 @@ function songPre(b,a,d,song){
  case 'foeWins':boost+=Math.min(3,d.wins)*v;break;
  case 'wins':boost+=Math.min(3,a.wins)*v;break;
  }
- if(a.id==='jodol:mizuchi')boost+=Math.min(.18,a.wins*.06);
+ if(a.id==='jodol:mizuchi')boost+=(b.version===1?0:.10)+Math.min(.18,a.wins*.06);
  if(a.id==='jodol:juliet'&&b.last[s]?.songsUsed&&flag(a,'juliet'))boost+=.18;
  if(a.id==='dandol:hikari'){boost+=.12*(a.flags.sleep||0);a.flags.sleep=0}
  // original artist affinity, mild enough that alternate songs are viable.
@@ -152,7 +156,7 @@ function songAfter(b,a,d,song){
  case 'recoil':a.hp=Math.max(1,a.hp-Math.round(a.maxHp*v));break;
  case 'boost':a.nextPower=Math.max(a.nextPower,v);break;
  case 'cleanseHeal':clearWeak(a);recover(b,a,d,a.maxHp*v);break;
- case 'teamHeal':if(n)heal(n,n.maxHp*v);else recover(b,a,d,a.maxHp*v*.5);break;
+ case 'teamHeal':if(n)supportHeal(b,n,n.maxHp*v);else recover(b,a,d,a.maxHp*v*.5);break;
  }
  switch(a.id){
  case 'jodol:moe':debuffGauge(b,a,d,10);d.weak=Math.max(d.weak,.1);break;
@@ -212,7 +216,7 @@ function onDamage(b,a,d,crit,ultimate,oldHp){
   if(d.id==='dandol:iehime')d.nextHeal=Math.max(d.nextHeal,.8);
  }
  if(d.hp>0&&pct(d)<=.5&&oldHp>d.maxHp*.5){
-  if(d.id==='jodol:hikari'&&flag(d,'courage')){gain(d,25);d.nextPower+=.20}
+  if(d.id==='jodol:hikari'&&flag(d,'courage')){gain(d,b.version===1?25:18);d.nextPower+=b.version===1?.20:.15}
   if(d.id==='jodol:yuu'&&flag(d,'chance')){clearWeak(d);d.nextPower+=.18}
   if(d.id==='dandol:hotaru'&&flag(d,'love')){heal(d,d.maxHp*.07);d.ultimateBoost+=.12}
  }
@@ -231,7 +235,7 @@ function guard(b,a,d){
  case 'dandol:hikari':a.flags.sleep=Math.min(2,(a.flags.sleep||0)+1);break;
  case 'dandol:nina':if(flag(a,'anko'))gain(a,10);break;
  case 'dandol:fukurou':a.flags.wall=1;break;
- case 'dandol:maimai':if(n&&stageFlag(a,'share',3))heal(n,n.maxHp*.03);break;
+ case 'dandol:maimai':if(n&&stageFlag(a,'share',3))supportHeal(b,n,n.maxHp*.03);break;
  case 'dandol:juliet':if(pct(a)<=.5)a.shield=Math.max(a.shield,.12);break;
  }
  if(d.id==='dandol:shiro'&&flag(d,'cat',2))gain(d,8);
@@ -246,15 +250,15 @@ function afterVictory(b,a,d,s){
  case 'jodol:hana':if(n)n.carry=Math.max(n.carry,18);break;
  case 'jodol:maimai':a.afterWin=.25;break;
  case 'dandol:hakka':if(pct(a)===1)a.afterWin=.06;else heal(a,a.maxHp*.06);break;
- case 'dandol:yuu':if(n)heal(n,n.maxHp*.08);else heal(a,a.maxHp*.04);break;
+ case 'dandol:yuu':if(n)supportHeal(b,n,n.maxHp*.08);else heal(a,a.maxHp*.04);break;
  case 'dandol:urumi':if(d.prevNormal)a.stageFlags['attr:'+d.prevNormal]=Math.min(.16,(a.stageFlags['attr:'+d.prevNormal]||0)+.08);break;
  }
 }
 function afterDefeat(b,a,s){
  const n=next(b,s);if(!n)return;
  switch(a.id){
- case 'jodol:aya':heal(n,n.maxHp*.12);n.carry+=15;break;
- case 'jodol:chris':{const t=b.teams[s].slice(b.index[s]+1).filter(x=>x.hp>0).sort((x,y)=>pct(x)-pct(y))[0];if(t)heal(t,t.maxHp*.14)}break;
+ case 'jodol:aya':supportHeal(b,n,n.maxHp*.12);n.carry+=15;break;
+ case 'jodol:chris':{const t=b.teams[s].slice(b.index[s]+1).filter(x=>x.hp>0).sort((x,y)=>pct(x)-pct(y))[0];if(t)supportHeal(b,t,t.maxHp*.14)}break;
  case 'dandol:aya':n.entryAttr={type:minAttr(n),value:.18};break;
  case 'dandol:natsume':n.entryHeal=.1;break;
  case 'dandol:mimino':clearWeak(n);n.carry+=10;break;
@@ -278,8 +282,8 @@ export function step(b,cat,action){
    if(a.id==='dandol:urumi')ctx.boost+=a.stageFlags['attr:'+attr]||0;
   }
   const chance=clamp(.05+a.stats.technique/1000+(ctx.crit||0),0,ctx.crit===1?1:.4);
-  const crit=rng(b)<chance;const mit=mitigation(a,d,attr,ultimate,ctx.pierce||0);
-  let damage=Math.max(1,Math.round((basePower(a,attr)*(ctx.power||1)*(1+clamp(ctx.boost,-.6,1.5))+(ctx.flat||0))*(1-mit)*(crit?1.4:1)));
+  const crit=rng(b)<chance;const mit=mitigation(a,d,attr,ultimate,ctx.pierce||0,b);
+  let damage=Math.max(1,Math.round((basePower(a,attr,b)*(ctx.power||1)*(1+clamp(ctx.boost,-.6,1.5))+(ctx.flat||0))*(1-mit)*(crit?1.4:1)));
   const oldHp=d.hp;damage=Math.min(damage,d.hp);
   if(d.hp-damage<=0&&d.id==='jodol:chie'&&stageFlag(d,'survive')){damage=Math.max(0,d.hp-1);gain(d,15);announce(b,d,'ひとすじの勇気')}
   d.hp=Math.max(0,d.hp-damage);gain(d,8);
@@ -311,8 +315,34 @@ export function step(b,cat,action){
 }
 export function chooseCPU(b,cat){
  const a=active(b,b.turn),d=active(b,1-b.turn),options=legalActions(b,b.turn);
- if(options.includes('ultimate'))return 'ultimate';
+ if(b.version===1){
+  if(options.includes('ultimate'))return 'ultimate';
+  if(options.includes('guard')&&pct(a)<.34&&d.gauge<85&&rng(b)<.38)return 'guard';
+  return TYPES.map(t=>({t,score:basePower(a,t,b)*(1+(a.attrBoost[t]||0)+(rng(b)-.5)*.16)+(t!==a.lastNormal?2:0)})).sort((x,y)=>y.score-x.score)[0].t;
+ }
+ const boost=t=>{
+  let v=a.attrBoost[t]||0;
+  if(['jodol:kazuna','dandol:hataori','dandol:haru'].includes(a.id)&&!a.diverse?.includes(t))v+=.24;
+  if(['jodol:shiro','dandol:kazuna'].includes(a.id)&&a.lastNormal&&a.lastNormal!==t)v+=.14;
+  if(['jodol:hibiki','dandol:hibiki','dandol:emi'].includes(a.id)&&a.lastNormal===t)v+=.13;
+  if(a.id==='jodol:mio'&&t==='dance')v+=Math.min(.18,a.stageNormal*.03);
+  if(a.id==='jodol:ageha'&&!a.flags.future&&t===(a.seq.at(-2)==='vocal'&&a.seq.at(-1)==='dance'?'charm':a.seq.at(-1)==='vocal'?'dance':'vocal'))v+=.39;
+  if(a.id==='dandol:ageha'&&a.normalCount>0&&a.normalCount<3&&t!==a.seq[0])v+=.15;
+  if(a.id==='dandol:nitro'&&a.flags.prep&&t==='charm')v+=.25;
+  if(a.id==='dandol:nitro'&&!a.flags.prep&&['dance','vocal'].includes(t)&&a.lastNormal&&a.lastNormal!==t)v+=.13;
+  if(['dandol:kono','dandol:hana'].includes(a.id)&&t==='charm')v+=.16;
+  if(a.id==='dandol:mitsuha'&&!a.normalCount&&t==='dance'&&pct(d)===1)v+=.28;
+  if(a.id==='dandol:madoka'&&t==='dance'&&pct(a)<=.3)v+=.22;
+  if(d.id==='dandol:kokone'&&d.resistAttr===t)v-=.10;
+  if(d.id==='dandol:moe'&&a.lastNormal===t)v-=.09;
+  return v;
+ };
+ const choice=TYPES.map(t=>({t,score:basePower(a,t,b)*(1+boost(t)+(rng(b)-.5)*.12)})).sort((x,y)=>y.score-x.score)[0];
+ // Preserve a charged ultimate for the next opponent only if a normal move can safely finish.
+ const normalEstimate=basePower(a,choice.t,b)*(1+(a.attrBoost[choice.t]||0)+(a.nextPower||0)-(a.weak||0))*(1-Math.min(.55,.18+(d.shield||0)+(d.guard||0)));
+ if(options.includes('ultimate')&&!(next(b,1-b.turn)&&d.hp<normalEstimate*.7))return 'ultimate';
  if(options.includes('guard')&&pct(a)<.34&&d.gauge<85&&rng(b)<.38)return 'guard';
- return TYPES.map(t=>({t,score:basePower(a,t)*(1+(a.attrBoost[t]||0)+(rng(b)-.5)*.16)+(t!==a.lastNormal?2:0)})).sort((x,y)=>y.score-x.score)[0].t;
+ if(options.includes('guard')&&a.gauge<100&&d.gauge>=100&&pct(a)<.4&&pct(a)>.19&&rng(b)<.30)return 'guard';
+ return choice.t;
 }
 export function simulate(cat,teams,seed){const b=createBattle(cat,teams,seed);let n=0;while(b.winner===null&&n++<1100)step(b,cat,chooseCPU(b,cat));if(b.winner===null)throw Error('対戦未完走');return b;}

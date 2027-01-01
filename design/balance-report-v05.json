@@ -1,0 +1,2039 @@
+{
+  "metric": "Randomized 5v5 CPU simulations; team win share conditional on character being in team, not solo win probability. All characters equal level, signature songs Lv1, no gear, randomized order, fixed test seed.",
+  "beforeVersion": "0.4.0",
+  "afterVersion": "0.5.0",
+  "before": {
+    "1": {
+      "matches": 10000,
+      "min": 29.9,
+      "max": 78.3,
+      "within40to60": 78
+    },
+    "50": {
+      "matches": 10000,
+      "min": 32.7,
+      "max": 78.5,
+      "within40to60": 73
+    },
+    "100": {
+      "matches": 10000,
+      "min": 35.7,
+      "max": 82.3,
+      "within40to60": 74
+    }
+  },
+  "after": {
+    "1": {
+      "matches": 15000,
+      "min": 41.9,
+      "max": 62,
+      "within40to60": 106
+    },
+    "50": {
+      "matches": 15000,
+      "min": 40.8,
+      "max": 64,
+      "within40to60": 104
+    },
+    "100": {
+      "matches": 15000,
+      "min": 41.1,
+      "max": 63.7,
+      "within40to60": 105
+    }
+  },
+  "afterDetails": {
+    "1": {
+      "matches": 15000,
+      "chars": [
+        {
+          "id": "dandol:mimizuku",
+          "n": 1407,
+          "rate": 62,
+          "ko": 1.11
+        },
+        {
+          "id": "jodol:mio",
+          "n": 1440,
+          "rate": 60.4,
+          "ko": 1.06
+        },
+        {
+          "id": "jodol:mimizuku",
+          "n": 1425,
+          "rate": 59.5,
+          "ko": 1.08
+        },
+        {
+          "id": "jodol:hikari",
+          "n": 1355,
+          "rate": 59.2,
+          "ko": 1.17
+        },
+        {
+          "id": "jodol:chie",
+          "n": 1371,
+          "rate": 58.6,
+          "ko": 1.22
+        },
+        {
+          "id": "jodol:maimai",
+          "n": 1414,
+          "rate": 58.5,
+          "ko": 0.99
+        },
+        {
+          "id": "jodol:machi",
+          "n": 1419,
+          "rate": 57.6,
+          "ko": 0.98
+        },
+        {
+          "id": "dandol:kono",
+          "n": 1366,
+          "rate": 57,
+          "ko": 1.05
+        },
+        {
+          "id": "dandol:mitsuha",
+          "n": 1420,
+          "rate": 56.8,
+          "ko": 0.97
+        },
+        {
+          "id": "jodol:kono",
+          "n": 1409,
+          "rate": 56.3,
+          "ko": 0.9
+        },
+        {
+          "id": "jodol:mimino",
+          "n": 1403,
+          "rate": 56.1,
+          "ko": 1.03
+        },
+        {
+          "id": "jodol:natsume",
+          "n": 1351,
+          "rate": 55.9,
+          "ko": 1.05
+        },
+        {
+          "id": "jodol:homura",
+          "n": 1421,
+          "rate": 55.2,
+          "ko": 1.04
+        },
+        {
+          "id": "jodol:miyabi",
+          "n": 1347,
+          "rate": 54.4,
+          "ko": 0.98
+        },
+        {
+          "id": "jodol:riri",
+          "n": 1390,
+          "rate": 54.4,
+          "ko": 0.96
+        },
+        {
+          "id": "jodol:dragon",
+          "n": 1347,
+          "rate": 54.4,
+          "ko": 0.96
+        },
+        {
+          "id": "jodol:fukurou",
+          "n": 1404,
+          "rate": 54.2,
+          "ko": 0.99
+        },
+        {
+          "id": "dandol:hotaru",
+          "n": 1371,
+          "rate": 53.9,
+          "ko": 0.94
+        },
+        {
+          "id": "jodol:nina",
+          "n": 1384,
+          "rate": 53.8,
+          "ko": 0.96
+        },
+        {
+          "id": "jodol:aya",
+          "n": 1356,
+          "rate": 53.2,
+          "ko": 0.81
+        },
+        {
+          "id": "jodol:misa",
+          "n": 1336,
+          "rate": 53.1,
+          "ko": 0.91
+        },
+        {
+          "id": "jodol:mitama",
+          "n": 1340,
+          "rate": 53.1,
+          "ko": 0.92
+        },
+        {
+          "id": "dandol:haru",
+          "n": 1404,
+          "rate": 52.8,
+          "ko": 0.96
+        },
+        {
+          "id": "dandol:ayame",
+          "n": 1379,
+          "rate": 52.8,
+          "ko": 0.87
+        },
+        {
+          "id": "jodol:yuu",
+          "n": 1384,
+          "rate": 52.6,
+          "ko": 0.94
+        },
+        {
+          "id": "jodol:emi",
+          "n": 1415,
+          "rate": 52.5,
+          "ko": 0.92
+        },
+        {
+          "id": "dandol:kokone",
+          "n": 1376,
+          "rate": 52.5,
+          "ko": 0.97
+        },
+        {
+          "id": "dandol:rai",
+          "n": 1416,
+          "rate": 52.4,
+          "ko": 0.93
+        },
+        {
+          "id": "jodol:hibiki",
+          "n": 1311,
+          "rate": 52.3,
+          "ko": 0.9
+        },
+        {
+          "id": "dandol:moe",
+          "n": 1425,
+          "rate": 52.2,
+          "ko": 0.89
+        },
+        {
+          "id": "jodol:urumi",
+          "n": 1432,
+          "rate": 52,
+          "ko": 0.9
+        },
+        {
+          "id": "dandol:hakka",
+          "n": 1387,
+          "rate": 51.9,
+          "ko": 0.94
+        },
+        {
+          "id": "jodol:tenko",
+          "n": 1410,
+          "rate": 51.7,
+          "ko": 0.91
+        },
+        {
+          "id": "dandol:hibiki",
+          "n": 1396,
+          "rate": 51.6,
+          "ko": 0.92
+        },
+        {
+          "id": "jodol:moe",
+          "n": 1400,
+          "rate": 51.5,
+          "ko": 0.97
+        },
+        {
+          "id": "dandol:mitama",
+          "n": 1395,
+          "rate": 51.1,
+          "ko": 0.8
+        },
+        {
+          "id": "dandol:shion",
+          "n": 1317,
+          "rate": 51,
+          "ko": 0.94
+        },
+        {
+          "id": "jodol:rai",
+          "n": 1403,
+          "rate": 50.9,
+          "ko": 0.95
+        },
+        {
+          "id": "dandol:riri",
+          "n": 1387,
+          "rate": 50.9,
+          "ko": 0.91
+        },
+        {
+          "id": "jodol:kazuna",
+          "n": 1411,
+          "rate": 50.8,
+          "ko": 0.94
+        },
+        {
+          "id": "jodol:ichiru",
+          "n": 1412,
+          "rate": 50.8,
+          "ko": 0.81
+        },
+        {
+          "id": "jodol:minerva",
+          "n": 1375,
+          "rate": 50.8,
+          "ko": 0.85
+        },
+        {
+          "id": "jodol:kayo",
+          "n": 1414,
+          "rate": 50.6,
+          "ko": 0.91
+        },
+        {
+          "id": "dandol:hikari",
+          "n": 1394,
+          "rate": 50.6,
+          "ko": 0.83
+        },
+        {
+          "id": "jodol:kana",
+          "n": 1364,
+          "rate": 50.4,
+          "ko": 0.9
+        },
+        {
+          "id": "jodol:shiro",
+          "n": 1460,
+          "rate": 50.3,
+          "ko": 0.9
+        },
+        {
+          "id": "jodol:hataori",
+          "n": 1379,
+          "rate": 50,
+          "ko": 0.93
+        },
+        {
+          "id": "dandol:madoka",
+          "n": 1393,
+          "rate": 50,
+          "ko": 0.96
+        },
+        {
+          "id": "dandol:shiro",
+          "n": 1373,
+          "rate": 49.9,
+          "ko": 0.85
+        },
+        {
+          "id": "dandol:natsume",
+          "n": 1327,
+          "rate": 49.9,
+          "ko": 0.79
+        },
+        {
+          "id": "dandol:nina",
+          "n": 1415,
+          "rate": 49.8,
+          "ko": 0.87
+        },
+        {
+          "id": "dandol:mimino",
+          "n": 1347,
+          "rate": 49.8,
+          "ko": 0.82
+        },
+        {
+          "id": "dandol:chie",
+          "n": 1328,
+          "rate": 49.7,
+          "ko": 0.84
+        },
+        {
+          "id": "jodol:madoka",
+          "n": 1398,
+          "rate": 49.6,
+          "ko": 0.85
+        },
+        {
+          "id": "dandol:machi",
+          "n": 1353,
+          "rate": 49.6,
+          "ko": 0.82
+        },
+        {
+          "id": "jodol:iehime",
+          "n": 1365,
+          "rate": 49.5,
+          "ko": 0.83
+        },
+        {
+          "id": "dandol:emi",
+          "n": 1416,
+          "rate": 49.4,
+          "ko": 0.96
+        },
+        {
+          "id": "dandol:sickle",
+          "n": 1357,
+          "rate": 49.4,
+          "ko": 0.9
+        },
+        {
+          "id": "dandol:urumi",
+          "n": 1393,
+          "rate": 49.4,
+          "ko": 0.85
+        },
+        {
+          "id": "jodol:akina",
+          "n": 1374,
+          "rate": 49.3,
+          "ko": 0.85
+        },
+        {
+          "id": "dandol:kana",
+          "n": 1346,
+          "rate": 49.3,
+          "ko": 0.9
+        },
+        {
+          "id": "jodol:shion",
+          "n": 1396,
+          "rate": 49.1,
+          "ko": 0.86
+        },
+        {
+          "id": "jodol:mitsuha",
+          "n": 1409,
+          "rate": 49,
+          "ko": 0.86
+        },
+        {
+          "id": "dandol:hana",
+          "n": 1374,
+          "rate": 49,
+          "ko": 0.93
+        },
+        {
+          "id": "dandol:nitro",
+          "n": 1381,
+          "rate": 49,
+          "ko": 0.86
+        },
+        {
+          "id": "dandol:nanaho",
+          "n": 1383,
+          "rate": 48.9,
+          "ko": 0.84
+        },
+        {
+          "id": "jodol:hakka",
+          "n": 1368,
+          "rate": 48.8,
+          "ko": 0.89
+        },
+        {
+          "id": "dandol:tenko",
+          "n": 1352,
+          "rate": 48.6,
+          "ko": 0.88
+        },
+        {
+          "id": "dandol:misa",
+          "n": 1469,
+          "rate": 48.3,
+          "ko": 0.85
+        },
+        {
+          "id": "jodol:chitose",
+          "n": 1460,
+          "rate": 47.6,
+          "ko": 0.81
+        },
+        {
+          "id": "dandol:dragon",
+          "n": 1345,
+          "rate": 47.6,
+          "ko": 0.81
+        },
+        {
+          "id": "jodol:haru",
+          "n": 1418,
+          "rate": 47.5,
+          "ko": 0.82
+        },
+        {
+          "id": "jodol:shio",
+          "n": 1395,
+          "rate": 47.5,
+          "ko": 0.8
+        },
+        {
+          "id": "jodol:chris",
+          "n": 1420,
+          "rate": 47.3,
+          "ko": 0.82
+        },
+        {
+          "id": "dandol:ichiru",
+          "n": 1403,
+          "rate": 47.3,
+          "ko": 0.78
+        },
+        {
+          "id": "dandol:yuu",
+          "n": 1412,
+          "rate": 47.2,
+          "ko": 0.8
+        },
+        {
+          "id": "jodol:hotaru",
+          "n": 1354,
+          "rate": 47.1,
+          "ko": 0.77
+        },
+        {
+          "id": "dandol:fukurou",
+          "n": 1415,
+          "rate": 47.1,
+          "ko": 0.77
+        },
+        {
+          "id": "dandol:aya",
+          "n": 1369,
+          "rate": 47,
+          "ko": 0.77
+        },
+        {
+          "id": "dandol:akina",
+          "n": 1405,
+          "rate": 47,
+          "ko": 0.85
+        },
+        {
+          "id": "dandol:kagami",
+          "n": 1391,
+          "rate": 46.9,
+          "ko": 0.83
+        },
+        {
+          "id": "dandol:mio",
+          "n": 1424,
+          "rate": 46.8,
+          "ko": 0.81
+        },
+        {
+          "id": "dandol:maimai",
+          "n": 1444,
+          "rate": 46.7,
+          "ko": 0.74
+        },
+        {
+          "id": "jodol:kokone",
+          "n": 1452,
+          "rate": 46.6,
+          "ko": 0.79
+        },
+        {
+          "id": "dandol:mizuchi",
+          "n": 1378,
+          "rate": 46.6,
+          "ko": 0.79
+        },
+        {
+          "id": "dandol:minerva",
+          "n": 1367,
+          "rate": 46.6,
+          "ko": 0.78
+        },
+        {
+          "id": "jodol:ayame",
+          "n": 1333,
+          "rate": 46.5,
+          "ko": 0.83
+        },
+        {
+          "id": "jodol:sickle",
+          "n": 1377,
+          "rate": 46,
+          "ko": 0.81
+        },
+        {
+          "id": "jodol:kagami",
+          "n": 1342,
+          "rate": 45.9,
+          "ko": 0.8
+        },
+        {
+          "id": "jodol:queen",
+          "n": 1349,
+          "rate": 45.9,
+          "ko": 0.77
+        },
+        {
+          "id": "jodol:juliet",
+          "n": 1413,
+          "rate": 45.9,
+          "ko": 0.82
+        },
+        {
+          "id": "dandol:kayo",
+          "n": 1417,
+          "rate": 45.8,
+          "ko": 0.79
+        },
+        {
+          "id": "jodol:nanaho",
+          "n": 1378,
+          "rate": 45.7,
+          "ko": 0.8
+        },
+        {
+          "id": "dandol:chitose",
+          "n": 1416,
+          "rate": 45.7,
+          "ko": 0.76
+        },
+        {
+          "id": "dandol:juliet",
+          "n": 1390,
+          "rate": 45.7,
+          "ko": 0.85
+        },
+        {
+          "id": "dandol:chris",
+          "n": 1435,
+          "rate": 45.6,
+          "ko": 0.77
+        },
+        {
+          "id": "jodol:hana",
+          "n": 1373,
+          "rate": 45.5,
+          "ko": 0.76
+        },
+        {
+          "id": "dandol:homura",
+          "n": 1385,
+          "rate": 45.5,
+          "ko": 0.77
+        },
+        {
+          "id": "dandol:ageha",
+          "n": 1404,
+          "rate": 45.4,
+          "ko": 0.81
+        },
+        {
+          "id": "dandol:queen",
+          "n": 1381,
+          "rate": 45,
+          "ko": 0.78
+        },
+        {
+          "id": "jodol:mizuchi",
+          "n": 1412,
+          "rate": 44.8,
+          "ko": 0.75
+        },
+        {
+          "id": "dandol:shio",
+          "n": 1387,
+          "rate": 44.3,
+          "ko": 0.74
+        },
+        {
+          "id": "dandol:iehime",
+          "n": 1399,
+          "rate": 44.1,
+          "ko": 0.78
+        },
+        {
+          "id": "jodol:ageha",
+          "n": 1435,
+          "rate": 44,
+          "ko": 0.74
+        },
+        {
+          "id": "jodol:nitro",
+          "n": 1387,
+          "rate": 43.8,
+          "ko": 0.81
+        },
+        {
+          "id": "dandol:hataori",
+          "n": 1387,
+          "rate": 43.7,
+          "ko": 0.78
+        },
+        {
+          "id": "dandol:miyabi",
+          "n": 1349,
+          "rate": 42.3,
+          "ko": 0.75
+        },
+        {
+          "id": "dandol:kazuna",
+          "n": 1360,
+          "rate": 41.9,
+          "ko": 0.75
+        }
+      ]
+    },
+    "50": {
+      "matches": 15000,
+      "chars": [
+        {
+          "id": "jodol:chie",
+          "n": 1399,
+          "rate": 64,
+          "ko": 1.23
+        },
+        {
+          "id": "jodol:mimizuku",
+          "n": 1398,
+          "rate": 63.4,
+          "ko": 1.07
+        },
+        {
+          "id": "dandol:mimizuku",
+          "n": 1358,
+          "rate": 61.6,
+          "ko": 1.13
+        },
+        {
+          "id": "jodol:hikari",
+          "n": 1390,
+          "rate": 61.3,
+          "ko": 1.19
+        },
+        {
+          "id": "jodol:mio",
+          "n": 1359,
+          "rate": 60,
+          "ko": 1.08
+        },
+        {
+          "id": "jodol:natsume",
+          "n": 1433,
+          "rate": 58.5,
+          "ko": 1.03
+        },
+        {
+          "id": "jodol:maimai",
+          "n": 1333,
+          "rate": 57.9,
+          "ko": 1.06
+        },
+        {
+          "id": "jodol:mimino",
+          "n": 1369,
+          "rate": 57.8,
+          "ko": 1.12
+        },
+        {
+          "id": "jodol:homura",
+          "n": 1408,
+          "rate": 57.1,
+          "ko": 1.01
+        },
+        {
+          "id": "dandol:haru",
+          "n": 1396,
+          "rate": 56.1,
+          "ko": 0.93
+        },
+        {
+          "id": "dandol:mitsuha",
+          "n": 1404,
+          "rate": 56.1,
+          "ko": 1.01
+        },
+        {
+          "id": "jodol:dragon",
+          "n": 1406,
+          "rate": 55.2,
+          "ko": 0.96
+        },
+        {
+          "id": "dandol:hakka",
+          "n": 1390,
+          "rate": 55,
+          "ko": 0.99
+        },
+        {
+          "id": "dandol:ayame",
+          "n": 1406,
+          "rate": 54.4,
+          "ko": 0.92
+        },
+        {
+          "id": "dandol:kono",
+          "n": 1354,
+          "rate": 54.4,
+          "ko": 1.01
+        },
+        {
+          "id": "jodol:nina",
+          "n": 1381,
+          "rate": 54.2,
+          "ko": 0.92
+        },
+        {
+          "id": "jodol:kono",
+          "n": 1411,
+          "rate": 54.1,
+          "ko": 0.91
+        },
+        {
+          "id": "jodol:riri",
+          "n": 1337,
+          "rate": 54.1,
+          "ko": 0.98
+        },
+        {
+          "id": "jodol:miyabi",
+          "n": 1340,
+          "rate": 53.9,
+          "ko": 0.96
+        },
+        {
+          "id": "jodol:emi",
+          "n": 1369,
+          "rate": 53.7,
+          "ko": 0.96
+        },
+        {
+          "id": "jodol:aya",
+          "n": 1400,
+          "rate": 53.6,
+          "ko": 0.86
+        },
+        {
+          "id": "jodol:machi",
+          "n": 1417,
+          "rate": 53.2,
+          "ko": 0.96
+        },
+        {
+          "id": "dandol:kokone",
+          "n": 1418,
+          "rate": 53.2,
+          "ko": 0.93
+        },
+        {
+          "id": "jodol:hataori",
+          "n": 1398,
+          "rate": 53.1,
+          "ko": 0.94
+        },
+        {
+          "id": "jodol:misa",
+          "n": 1424,
+          "rate": 53,
+          "ko": 0.95
+        },
+        {
+          "id": "jodol:ichiru",
+          "n": 1293,
+          "rate": 52.7,
+          "ko": 0.84
+        },
+        {
+          "id": "dandol:rai",
+          "n": 1441,
+          "rate": 52.7,
+          "ko": 0.92
+        },
+        {
+          "id": "dandol:nina",
+          "n": 1398,
+          "rate": 52.6,
+          "ko": 0.88
+        },
+        {
+          "id": "dandol:madoka",
+          "n": 1366,
+          "rate": 52.6,
+          "ko": 0.95
+        },
+        {
+          "id": "jodol:kayo",
+          "n": 1360,
+          "rate": 52.3,
+          "ko": 0.89
+        },
+        {
+          "id": "jodol:kokone",
+          "n": 1337,
+          "rate": 52.1,
+          "ko": 0.94
+        },
+        {
+          "id": "jodol:moe",
+          "n": 1344,
+          "rate": 51.6,
+          "ko": 0.96
+        },
+        {
+          "id": "jodol:kazuna",
+          "n": 1422,
+          "rate": 51.5,
+          "ko": 0.87
+        },
+        {
+          "id": "jodol:mitama",
+          "n": 1367,
+          "rate": 51.4,
+          "ko": 0.89
+        },
+        {
+          "id": "jodol:yuu",
+          "n": 1410,
+          "rate": 51.4,
+          "ko": 0.93
+        },
+        {
+          "id": "dandol:akina",
+          "n": 1378,
+          "rate": 51.3,
+          "ko": 0.85
+        },
+        {
+          "id": "jodol:shiro",
+          "n": 1415,
+          "rate": 51,
+          "ko": 0.88
+        },
+        {
+          "id": "dandol:mitama",
+          "n": 1372,
+          "rate": 50.9,
+          "ko": 0.84
+        },
+        {
+          "id": "jodol:urumi",
+          "n": 1415,
+          "rate": 50.8,
+          "ko": 0.89
+        },
+        {
+          "id": "dandol:shiro",
+          "n": 1259,
+          "rate": 50.8,
+          "ko": 0.85
+        },
+        {
+          "id": "jodol:hakka",
+          "n": 1409,
+          "rate": 50.7,
+          "ko": 0.9
+        },
+        {
+          "id": "jodol:kana",
+          "n": 1413,
+          "rate": 50.7,
+          "ko": 0.9
+        },
+        {
+          "id": "dandol:emi",
+          "n": 1438,
+          "rate": 50.7,
+          "ko": 0.94
+        },
+        {
+          "id": "dandol:hotaru",
+          "n": 1297,
+          "rate": 50.5,
+          "ko": 0.89
+        },
+        {
+          "id": "jodol:madoka",
+          "n": 1364,
+          "rate": 50.4,
+          "ko": 0.86
+        },
+        {
+          "id": "dandol:aya",
+          "n": 1369,
+          "rate": 50.2,
+          "ko": 0.8
+        },
+        {
+          "id": "dandol:mimino",
+          "n": 1443,
+          "rate": 50.2,
+          "ko": 0.79
+        },
+        {
+          "id": "jodol:akina",
+          "n": 1430,
+          "rate": 50.1,
+          "ko": 0.87
+        },
+        {
+          "id": "jodol:kagami",
+          "n": 1332,
+          "rate": 50.1,
+          "ko": 0.8
+        },
+        {
+          "id": "jodol:shion",
+          "n": 1402,
+          "rate": 50,
+          "ko": 0.86
+        },
+        {
+          "id": "jodol:hibiki",
+          "n": 1400,
+          "rate": 49.9,
+          "ko": 0.89
+        },
+        {
+          "id": "jodol:fukurou",
+          "n": 1445,
+          "rate": 49.7,
+          "ko": 0.95
+        },
+        {
+          "id": "jodol:tenko",
+          "n": 1364,
+          "rate": 49.6,
+          "ko": 0.89
+        },
+        {
+          "id": "dandol:ichiru",
+          "n": 1411,
+          "rate": 49.5,
+          "ko": 0.76
+        },
+        {
+          "id": "jodol:rai",
+          "n": 1317,
+          "rate": 49.4,
+          "ko": 0.87
+        },
+        {
+          "id": "dandol:kana",
+          "n": 1316,
+          "rate": 49.4,
+          "ko": 0.87
+        },
+        {
+          "id": "dandol:natsume",
+          "n": 1355,
+          "rate": 49.1,
+          "ko": 0.78
+        },
+        {
+          "id": "dandol:riri",
+          "n": 1490,
+          "rate": 49,
+          "ko": 0.89
+        },
+        {
+          "id": "jodol:chitose",
+          "n": 1373,
+          "rate": 48.9,
+          "ko": 0.82
+        },
+        {
+          "id": "dandol:queen",
+          "n": 1406,
+          "rate": 48.8,
+          "ko": 0.83
+        },
+        {
+          "id": "dandol:kagami",
+          "n": 1379,
+          "rate": 48.7,
+          "ko": 0.8
+        },
+        {
+          "id": "dandol:sickle",
+          "n": 1395,
+          "rate": 48.7,
+          "ko": 0.88
+        },
+        {
+          "id": "dandol:yuu",
+          "n": 1370,
+          "rate": 48.6,
+          "ko": 0.82
+        },
+        {
+          "id": "dandol:shion",
+          "n": 1355,
+          "rate": 48.6,
+          "ko": 0.87
+        },
+        {
+          "id": "jodol:haru",
+          "n": 1405,
+          "rate": 48.5,
+          "ko": 0.79
+        },
+        {
+          "id": "dandol:tenko",
+          "n": 1411,
+          "rate": 48.5,
+          "ko": 0.84
+        },
+        {
+          "id": "dandol:nanaho",
+          "n": 1407,
+          "rate": 48.5,
+          "ko": 0.83
+        },
+        {
+          "id": "jodol:mitsuha",
+          "n": 1408,
+          "rate": 48.4,
+          "ko": 0.9
+        },
+        {
+          "id": "dandol:nitro",
+          "n": 1413,
+          "rate": 48.3,
+          "ko": 0.86
+        },
+        {
+          "id": "dandol:hana",
+          "n": 1366,
+          "rate": 48.2,
+          "ko": 0.85
+        },
+        {
+          "id": "jodol:chris",
+          "n": 1422,
+          "rate": 48,
+          "ko": 0.8
+        },
+        {
+          "id": "jodol:minerva",
+          "n": 1451,
+          "rate": 48,
+          "ko": 0.81
+        },
+        {
+          "id": "dandol:hibiki",
+          "n": 1395,
+          "rate": 48,
+          "ko": 0.87
+        },
+        {
+          "id": "dandol:moe",
+          "n": 1418,
+          "rate": 47.9,
+          "ko": 0.86
+        },
+        {
+          "id": "jodol:nitro",
+          "n": 1409,
+          "rate": 47.8,
+          "ko": 0.83
+        },
+        {
+          "id": "dandol:urumi",
+          "n": 1439,
+          "rate": 47.8,
+          "ko": 0.84
+        },
+        {
+          "id": "dandol:chie",
+          "n": 1425,
+          "rate": 47.4,
+          "ko": 0.8
+        },
+        {
+          "id": "jodol:sickle",
+          "n": 1409,
+          "rate": 47.2,
+          "ko": 0.8
+        },
+        {
+          "id": "dandol:hikari",
+          "n": 1369,
+          "rate": 47.2,
+          "ko": 0.84
+        },
+        {
+          "id": "dandol:machi",
+          "n": 1455,
+          "rate": 47.2,
+          "ko": 0.82
+        },
+        {
+          "id": "dandol:minerva",
+          "n": 1357,
+          "rate": 47.2,
+          "ko": 0.83
+        },
+        {
+          "id": "dandol:hataori",
+          "n": 1416,
+          "rate": 47.1,
+          "ko": 0.74
+        },
+        {
+          "id": "dandol:iehime",
+          "n": 1411,
+          "rate": 47.1,
+          "ko": 0.78
+        },
+        {
+          "id": "jodol:hotaru",
+          "n": 1435,
+          "rate": 46.7,
+          "ko": 0.78
+        },
+        {
+          "id": "dandol:dragon",
+          "n": 1374,
+          "rate": 46.7,
+          "ko": 0.83
+        },
+        {
+          "id": "dandol:fukurou",
+          "n": 1411,
+          "rate": 46.4,
+          "ko": 0.79
+        },
+        {
+          "id": "jodol:hana",
+          "n": 1400,
+          "rate": 45.9,
+          "ko": 0.75
+        },
+        {
+          "id": "dandol:misa",
+          "n": 1368,
+          "rate": 45.9,
+          "ko": 0.84
+        },
+        {
+          "id": "dandol:mizuchi",
+          "n": 1364,
+          "rate": 45.7,
+          "ko": 0.74
+        },
+        {
+          "id": "dandol:chitose",
+          "n": 1399,
+          "rate": 45.6,
+          "ko": 0.78
+        },
+        {
+          "id": "dandol:maimai",
+          "n": 1357,
+          "rate": 45.6,
+          "ko": 0.78
+        },
+        {
+          "id": "jodol:shio",
+          "n": 1418,
+          "rate": 45.5,
+          "ko": 0.79
+        },
+        {
+          "id": "jodol:nanaho",
+          "n": 1351,
+          "rate": 45.5,
+          "ko": 0.78
+        },
+        {
+          "id": "dandol:kayo",
+          "n": 1429,
+          "rate": 45.5,
+          "ko": 0.83
+        },
+        {
+          "id": "dandol:mio",
+          "n": 1386,
+          "rate": 45.5,
+          "ko": 0.8
+        },
+        {
+          "id": "dandol:miyabi",
+          "n": 1368,
+          "rate": 45.3,
+          "ko": 0.75
+        },
+        {
+          "id": "dandol:juliet",
+          "n": 1411,
+          "rate": 44.9,
+          "ko": 0.81
+        },
+        {
+          "id": "jodol:ayame",
+          "n": 1379,
+          "rate": 44.7,
+          "ko": 0.8
+        },
+        {
+          "id": "jodol:queen",
+          "n": 1314,
+          "rate": 44.7,
+          "ko": 0.73
+        },
+        {
+          "id": "jodol:iehime",
+          "n": 1439,
+          "rate": 44.3,
+          "ko": 0.76
+        },
+        {
+          "id": "dandol:ageha",
+          "n": 1356,
+          "rate": 44,
+          "ko": 0.74
+        },
+        {
+          "id": "jodol:ageha",
+          "n": 1361,
+          "rate": 43.8,
+          "ko": 0.7
+        },
+        {
+          "id": "dandol:homura",
+          "n": 1375,
+          "rate": 43.6,
+          "ko": 0.75
+        },
+        {
+          "id": "jodol:mizuchi",
+          "n": 1345,
+          "rate": 42.9,
+          "ko": 0.71
+        },
+        {
+          "id": "jodol:juliet",
+          "n": 1376,
+          "rate": 42.8,
+          "ko": 0.75
+        },
+        {
+          "id": "dandol:shio",
+          "n": 1413,
+          "rate": 42.6,
+          "ko": 0.72
+        },
+        {
+          "id": "dandol:chris",
+          "n": 1427,
+          "rate": 42,
+          "ko": 0.75
+        },
+        {
+          "id": "dandol:kazuna",
+          "n": 1410,
+          "rate": 40.8,
+          "ko": 0.71
+        }
+      ]
+    },
+    "100": {
+      "matches": 15000,
+      "chars": [
+        {
+          "id": "dandol:mimizuku",
+          "n": 1397,
+          "rate": 63.7,
+          "ko": 1.14
+        },
+        {
+          "id": "jodol:hikari",
+          "n": 1336,
+          "rate": 63.1,
+          "ko": 1.21
+        },
+        {
+          "id": "jodol:chie",
+          "n": 1385,
+          "rate": 62.3,
+          "ko": 1.2
+        },
+        {
+          "id": "jodol:mimizuku",
+          "n": 1412,
+          "rate": 59.3,
+          "ko": 1.12
+        },
+        {
+          "id": "jodol:mio",
+          "n": 1396,
+          "rate": 59.2,
+          "ko": 1.11
+        },
+        {
+          "id": "jodol:maimai",
+          "n": 1355,
+          "rate": 59.2,
+          "ko": 1.09
+        },
+        {
+          "id": "dandol:haru",
+          "n": 1377,
+          "rate": 58.5,
+          "ko": 1.01
+        },
+        {
+          "id": "jodol:miyabi",
+          "n": 1449,
+          "rate": 58.2,
+          "ko": 1.04
+        },
+        {
+          "id": "jodol:natsume",
+          "n": 1455,
+          "rate": 57.7,
+          "ko": 1.04
+        },
+        {
+          "id": "jodol:dragon",
+          "n": 1428,
+          "rate": 57.7,
+          "ko": 1.03
+        },
+        {
+          "id": "jodol:aya",
+          "n": 1381,
+          "rate": 57.1,
+          "ko": 0.88
+        },
+        {
+          "id": "dandol:hakka",
+          "n": 1329,
+          "rate": 57,
+          "ko": 1.03
+        },
+        {
+          "id": "jodol:mimino",
+          "n": 1420,
+          "rate": 56.8,
+          "ko": 1.03
+        },
+        {
+          "id": "jodol:homura",
+          "n": 1382,
+          "rate": 56.7,
+          "ko": 1.02
+        },
+        {
+          "id": "jodol:fukurou",
+          "n": 1367,
+          "rate": 56.5,
+          "ko": 1.02
+        },
+        {
+          "id": "jodol:hataori",
+          "n": 1417,
+          "rate": 56.1,
+          "ko": 0.97
+        },
+        {
+          "id": "dandol:mitsuha",
+          "n": 1417,
+          "rate": 55.7,
+          "ko": 1.01
+        },
+        {
+          "id": "jodol:kono",
+          "n": 1372,
+          "rate": 55.5,
+          "ko": 0.88
+        },
+        {
+          "id": "jodol:riri",
+          "n": 1407,
+          "rate": 55.2,
+          "ko": 0.99
+        },
+        {
+          "id": "dandol:ayame",
+          "n": 1370,
+          "rate": 54.5,
+          "ko": 0.94
+        },
+        {
+          "id": "dandol:kono",
+          "n": 1352,
+          "rate": 54.4,
+          "ko": 0.99
+        },
+        {
+          "id": "jodol:machi",
+          "n": 1369,
+          "rate": 53.4,
+          "ko": 0.95
+        },
+        {
+          "id": "dandol:kokone",
+          "n": 1383,
+          "rate": 53.4,
+          "ko": 0.96
+        },
+        {
+          "id": "dandol:riri",
+          "n": 1394,
+          "rate": 53.2,
+          "ko": 0.91
+        },
+        {
+          "id": "dandol:shiro",
+          "n": 1448,
+          "rate": 53,
+          "ko": 0.87
+        },
+        {
+          "id": "jodol:ichiru",
+          "n": 1370,
+          "rate": 52.8,
+          "ko": 0.82
+        },
+        {
+          "id": "jodol:kayo",
+          "n": 1367,
+          "rate": 52.5,
+          "ko": 0.93
+        },
+        {
+          "id": "jodol:shiro",
+          "n": 1388,
+          "rate": 52.4,
+          "ko": 0.91
+        },
+        {
+          "id": "jodol:yuu",
+          "n": 1367,
+          "rate": 52.4,
+          "ko": 0.92
+        },
+        {
+          "id": "jodol:madoka",
+          "n": 1412,
+          "rate": 52.4,
+          "ko": 0.9
+        },
+        {
+          "id": "dandol:moe",
+          "n": 1376,
+          "rate": 52.2,
+          "ko": 0.89
+        },
+        {
+          "id": "dandol:emi",
+          "n": 1418,
+          "rate": 52,
+          "ko": 0.94
+        },
+        {
+          "id": "dandol:nitro",
+          "n": 1399,
+          "rate": 52,
+          "ko": 0.85
+        },
+        {
+          "id": "jodol:misa",
+          "n": 1396,
+          "rate": 51.9,
+          "ko": 0.93
+        },
+        {
+          "id": "jodol:moe",
+          "n": 1437,
+          "rate": 51.5,
+          "ko": 0.92
+        },
+        {
+          "id": "jodol:kana",
+          "n": 1429,
+          "rate": 51.4,
+          "ko": 0.96
+        },
+        {
+          "id": "dandol:madoka",
+          "n": 1394,
+          "rate": 51.4,
+          "ko": 0.93
+        },
+        {
+          "id": "jodol:mitsuha",
+          "n": 1466,
+          "rate": 51.3,
+          "ko": 0.91
+        },
+        {
+          "id": "dandol:kagami",
+          "n": 1337,
+          "rate": 51.2,
+          "ko": 0.85
+        },
+        {
+          "id": "dandol:queen",
+          "n": 1402,
+          "rate": 51.1,
+          "ko": 0.86
+        },
+        {
+          "id": "jodol:mitama",
+          "n": 1407,
+          "rate": 50.7,
+          "ko": 0.89
+        },
+        {
+          "id": "jodol:tenko",
+          "n": 1325,
+          "rate": 50.6,
+          "ko": 0.91
+        },
+        {
+          "id": "dandol:rai",
+          "n": 1373,
+          "rate": 50.5,
+          "ko": 0.91
+        },
+        {
+          "id": "jodol:hakka",
+          "n": 1414,
+          "rate": 50.3,
+          "ko": 0.9
+        },
+        {
+          "id": "dandol:urumi",
+          "n": 1363,
+          "rate": 50.3,
+          "ko": 0.87
+        },
+        {
+          "id": "dandol:hibiki",
+          "n": 1457,
+          "rate": 50.2,
+          "ko": 0.88
+        },
+        {
+          "id": "jodol:emi",
+          "n": 1401,
+          "rate": 50,
+          "ko": 0.9
+        },
+        {
+          "id": "jodol:nanaho",
+          "n": 1412,
+          "rate": 49.9,
+          "ko": 0.83
+        },
+        {
+          "id": "dandol:yuu",
+          "n": 1413,
+          "rate": 49.8,
+          "ko": 0.85
+        },
+        {
+          "id": "dandol:nina",
+          "n": 1365,
+          "rate": 49.4,
+          "ko": 0.84
+        },
+        {
+          "id": "jodol:hotaru",
+          "n": 1313,
+          "rate": 49.2,
+          "ko": 0.78
+        },
+        {
+          "id": "jodol:urumi",
+          "n": 1386,
+          "rate": 49.1,
+          "ko": 0.82
+        },
+        {
+          "id": "dandol:dragon",
+          "n": 1444,
+          "rate": 49.1,
+          "ko": 0.8
+        },
+        {
+          "id": "jodol:ayame",
+          "n": 1359,
+          "rate": 48.9,
+          "ko": 0.77
+        },
+        {
+          "id": "dandol:hotaru",
+          "n": 1417,
+          "rate": 48.9,
+          "ko": 0.89
+        },
+        {
+          "id": "jodol:rai",
+          "n": 1412,
+          "rate": 48.8,
+          "ko": 0.89
+        },
+        {
+          "id": "dandol:natsume",
+          "n": 1376,
+          "rate": 48.8,
+          "ko": 0.78
+        },
+        {
+          "id": "dandol:kana",
+          "n": 1489,
+          "rate": 48.8,
+          "ko": 0.84
+        },
+        {
+          "id": "dandol:nanaho",
+          "n": 1357,
+          "rate": 48.6,
+          "ko": 0.88
+        },
+        {
+          "id": "dandol:sickle",
+          "n": 1389,
+          "rate": 48.5,
+          "ko": 0.87
+        },
+        {
+          "id": "jodol:akina",
+          "n": 1368,
+          "rate": 48.4,
+          "ko": 0.91
+        },
+        {
+          "id": "dandol:aya",
+          "n": 1355,
+          "rate": 48.3,
+          "ko": 0.76
+        },
+        {
+          "id": "jodol:kagami",
+          "n": 1331,
+          "rate": 48.2,
+          "ko": 0.83
+        },
+        {
+          "id": "dandol:mio",
+          "n": 1353,
+          "rate": 48.2,
+          "ko": 0.84
+        },
+        {
+          "id": "jodol:chitose",
+          "n": 1406,
+          "rate": 48.1,
+          "ko": 0.84
+        },
+        {
+          "id": "dandol:akina",
+          "n": 1361,
+          "rate": 48.1,
+          "ko": 0.88
+        },
+        {
+          "id": "jodol:haru",
+          "n": 1403,
+          "rate": 48,
+          "ko": 0.78
+        },
+        {
+          "id": "jodol:hibiki",
+          "n": 1396,
+          "rate": 47.9,
+          "ko": 0.85
+        },
+        {
+          "id": "jodol:nitro",
+          "n": 1356,
+          "rate": 47.9,
+          "ko": 0.82
+        },
+        {
+          "id": "dandol:misa",
+          "n": 1379,
+          "rate": 47.9,
+          "ko": 0.82
+        },
+        {
+          "id": "dandol:machi",
+          "n": 1487,
+          "rate": 47.8,
+          "ko": 0.84
+        },
+        {
+          "id": "dandol:iehime",
+          "n": 1361,
+          "rate": 47.8,
+          "ko": 0.77
+        },
+        {
+          "id": "dandol:mitama",
+          "n": 1337,
+          "rate": 47.7,
+          "ko": 0.83
+        },
+        {
+          "id": "jodol:shion",
+          "n": 1353,
+          "rate": 47.6,
+          "ko": 0.83
+        },
+        {
+          "id": "dandol:hana",
+          "n": 1395,
+          "rate": 47.6,
+          "ko": 0.84
+        },
+        {
+          "id": "jodol:kazuna",
+          "n": 1363,
+          "rate": 47.3,
+          "ko": 0.82
+        },
+        {
+          "id": "jodol:minerva",
+          "n": 1378,
+          "rate": 47.2,
+          "ko": 0.83
+        },
+        {
+          "id": "dandol:hataori",
+          "n": 1355,
+          "rate": 47.2,
+          "ko": 0.79
+        },
+        {
+          "id": "dandol:shion",
+          "n": 1411,
+          "rate": 47.1,
+          "ko": 0.83
+        },
+        {
+          "id": "dandol:miyabi",
+          "n": 1361,
+          "rate": 47,
+          "ko": 0.73
+        },
+        {
+          "id": "dandol:homura",
+          "n": 1461,
+          "rate": 47,
+          "ko": 0.76
+        },
+        {
+          "id": "dandol:juliet",
+          "n": 1333,
+          "rate": 46.8,
+          "ko": 0.83
+        },
+        {
+          "id": "dandol:ichiru",
+          "n": 1316,
+          "rate": 46.6,
+          "ko": 0.73
+        },
+        {
+          "id": "jodol:shio",
+          "n": 1382,
+          "rate": 46.3,
+          "ko": 0.79
+        },
+        {
+          "id": "jodol:iehime",
+          "n": 1342,
+          "rate": 46.1,
+          "ko": 0.78
+        },
+        {
+          "id": "dandol:minerva",
+          "n": 1389,
+          "rate": 46.1,
+          "ko": 0.81
+        },
+        {
+          "id": "jodol:nina",
+          "n": 1411,
+          "rate": 45.8,
+          "ko": 0.8
+        },
+        {
+          "id": "jodol:hana",
+          "n": 1377,
+          "rate": 45.8,
+          "ko": 0.7
+        },
+        {
+          "id": "jodol:queen",
+          "n": 1328,
+          "rate": 45.4,
+          "ko": 0.72
+        },
+        {
+          "id": "dandol:tenko",
+          "n": 1363,
+          "rate": 45.4,
+          "ko": 0.81
+        },
+        {
+          "id": "jodol:sickle",
+          "n": 1423,
+          "rate": 45.3,
+          "ko": 0.8
+        },
+        {
+          "id": "dandol:maimai",
+          "n": 1425,
+          "rate": 45.3,
+          "ko": 0.72
+        },
+        {
+          "id": "dandol:mimino",
+          "n": 1399,
+          "rate": 45.2,
+          "ko": 0.72
+        },
+        {
+          "id": "dandol:hikari",
+          "n": 1363,
+          "rate": 44.8,
+          "ko": 0.78
+        },
+        {
+          "id": "jodol:chris",
+          "n": 1326,
+          "rate": 44.4,
+          "ko": 0.75
+        },
+        {
+          "id": "jodol:kokone",
+          "n": 1440,
+          "rate": 44.2,
+          "ko": 0.75
+        },
+        {
+          "id": "dandol:chris",
+          "n": 1411,
+          "rate": 44.2,
+          "ko": 0.74
+        },
+        {
+          "id": "jodol:juliet",
+          "n": 1382,
+          "rate": 43.9,
+          "ko": 0.76
+        },
+        {
+          "id": "dandol:kayo",
+          "n": 1425,
+          "rate": 43.9,
+          "ko": 0.78
+        },
+        {
+          "id": "dandol:chitose",
+          "n": 1398,
+          "rate": 43.8,
+          "ko": 0.81
+        },
+        {
+          "id": "dandol:fukurou",
+          "n": 1432,
+          "rate": 43.7,
+          "ko": 0.75
+        },
+        {
+          "id": "dandol:shio",
+          "n": 1320,
+          "rate": 43.7,
+          "ko": 0.71
+        },
+        {
+          "id": "dandol:chie",
+          "n": 1447,
+          "rate": 43.5,
+          "ko": 0.75
+        },
+        {
+          "id": "dandol:mizuchi",
+          "n": 1419,
+          "rate": 43.3,
+          "ko": 0.69
+        },
+        {
+          "id": "jodol:mizuchi",
+          "n": 1365,
+          "rate": 42.3,
+          "ko": 0.7
+        },
+        {
+          "id": "dandol:kazuna",
+          "n": 1370,
+          "rate": 42,
+          "ko": 0.69
+        },
+        {
+          "id": "dandol:ageha",
+          "n": 1370,
+          "rate": 41.8,
+          "ko": 0.7
+        },
+        {
+          "id": "jodol:ageha",
+          "n": 1446,
+          "rate": 41.1,
+          "ko": 0.66
+        }
+      ]
+    }
+  },
+  "routeSamples": 160,
+  "routeClearPercent": [
+    {
+      "stage": "rookie",
+      "recommendedLevel": 1,
+      "supportFirst": 100,
+      "allLive": 100
+    },
+    {
+      "stage": "local",
+      "recommendedLevel": 6,
+      "supportFirst": 73.8,
+      "allLive": 16.3
+    },
+    {
+      "stage": "league-3",
+      "recommendedLevel": 21,
+      "supportFirst": 68.1,
+      "allLive": 12.5
+    },
+    {
+      "stage": "league-10",
+      "recommendedLevel": 56,
+      "supportFirst": 68.1,
+      "allLive": 8.1
+    },
+    {
+      "stage": "league-18",
+      "recommendedLevel": 96,
+      "supportFirst": 64.4,
+      "allLive": 10
+    }
+  ]
+}
