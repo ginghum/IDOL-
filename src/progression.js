@@ -5,20 +5,33 @@ import {emptyCostumes} from './costumes.js';
 import {emptyFanclub} from './fanclub.js';
 import {TOURS,tourReason,tourTeams,tourReward} from './tour.js';
 import {FESTIVALS,festivalReason,festivalRivals,festivalReward} from './festivals.js';
-export const SAVE_VERSION=8,MAX_LEVEL=100,MAX_SONG_LEVEL=20;
+export const SAVE_VERSION=9,MAX_LEVEL=100,MAX_SONG_LEVEL=20;
 export const XP_CAP=1200000,SCOUT_PRICE=300,SONG_PRICE=180,TRAIN_PRICE=450,TRAIN_XP=240;
 export const xpAt=l=>Math.round(XP_CAP*Math.pow((clamp(l,1,100)-1)/99,2.4));
 export function levelAt(xp){let lo=1,hi=100;while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(xpAt(mid)<=xp)lo=mid;else hi=mid-1}return lo;}
 const dateKey=now=>new Date(now+9*3600000).toISOString().slice(0,10);
 const unique=(arr)=>[...new Set(arr)];
-export function freshSave(now=Date.now()){return {schemaVersion:SAVE_VERSION,catalogVersion:'0.9',id:globalThis.crypto?.randomUUID?.()||'save-'+now,createdAt:now,updatedAt:now,started:false,money:1000,jewels:180,medals:0,universal:0,styleTickets:0,costumes:emptyCostumes(),development:{claims:{},lessons:{}},idols:{},songs:{},accessories:{},bonds:{},activity:emptyActivity(),fanclub:emptyFanclub(),scoutHistory:[],party:[],presets:{},favorite:null,levels:{studio:1,office:1},record:{wins:0,losses:0,clears:{},eventClears:{},unitClears:{},festivalClears:{},tourClears:{},peak:0,endlessBest:{},endlessRewards:{},endlessMonthly:{},draws:0,songDraws:0},daily:{date:dateKey(now),rewardedWins:0},offline:null,run:null,battle:null,settings:{speed:1,auto:false}}}
+export function freshSave(now=Date.now()){return {schemaVersion:SAVE_VERSION,catalogVersion:'1.0',id:globalThis.crypto?.randomUUID?.()||'save-'+now,createdAt:now,updatedAt:now,started:false,money:1000,jewels:180,medals:0,universal:0,styleTickets:0,costumes:emptyCostumes(),development:{claims:{},lessons:{}},idols:{},songs:{},accessories:{},bonds:{},activity:emptyActivity(),fanclub:emptyFanclub(),scoutHistory:[],guideClaimed:false,party:[],presets:{},favorite:null,levels:{studio:1,office:1},record:{wins:0,losses:0,clears:{},eventClears:{},unitClears:{},festivalClears:{},tourClears:{},peak:0,endlessBest:{},endlessRewards:{},endlessMonthly:{},draws:0,songDraws:0},daily:{date:dateKey(now),rewardedWins:0},offline:null,run:null,battle:null,settings:{speed:1,auto:false}}}
+const objectMap=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const nonnegative=x=>Number.isFinite(x)&&x>=0;
 export function validateSave(x){
  if(!x||typeof x!=='object'||!Number.isInteger(x.schemaVersion)||x.schemaVersion<1||x.schemaVersion>SAVE_VERSION)throw Error('セーブ形式またはバージョンが不明です');
  if(x.schemaVersion>=5&&(!Number.isFinite(x.styleTickets)||x.styleTickets<0))throw Error('衣装チケットが不正です');
- if(!x.id||!x.idols||!x.songs||!Array.isArray(x.party)||!x.record||!x.daily||!x.levels)throw Error('セーブの必須データがありません');
+ if(typeof x.id!=='string'||!x.id||!objectMap(x.idols)||!objectMap(x.songs)||!Array.isArray(x.party)||!objectMap(x.record)||!objectMap(x.daily)||!objectMap(x.levels))throw Error('セーブの必須データがありません');
  for(const key of ['money','jewels','medals','universal'])if(!Number.isFinite(x[key])||x[key]<0)throw Error('所持資産が不正です');
- for(const v of Object.values(x.idols)){if(!Number.isFinite(v.xp)||v.xp<0||!Number.isFinite(v.shards)||v.shards<0)throw Error('育成データが不正です')}
- for(const v of Object.values(x.songs))if(!Number.isFinite(v.xp)||v.xp<0)throw Error('楽曲データが不正です');
+ for(const v of Object.values(x.idols)){if(!v||!Number.isFinite(v.xp)||v.xp<0||!Number.isFinite(v.shards)||v.shards<0)throw Error('育成データが不正です')}
+ for(const v of Object.values(x.songs))if(!v||!Number.isFinite(v.xp)||v.xp<0)throw Error('楽曲データが不正です');
+ if(x.party.length>5||new Set(x.party).size!==x.party.length||x.party.some(id=>typeof id!=='string'||!x.idols[id])||(x.started&&x.party.length===0))throw Error('編成データが不正です');
+ for(const k of ['office','studio'])if(!Number.isInteger(x.levels[k])||x.levels[k]<1||x.levels[k]>10)throw Error('施設データが不正です');
+ if(!objectMap(x.record.clears)||!nonnegative(x.record.wins)||!nonnegative(x.record.losses))throw Error('戦績データが不正です');
+ if(x.schemaVersion>=9){
+  if(!objectMap(x.activity)||!objectMap(x.activity.fans)||!objectMap(x.activity.claims)||!objectMap(x.activity.periods)||!objectMap(x.activity.titles)||Object.values(x.activity.fans).some(v=>!nonnegative(v)))throw Error('ファン活動データが不正です');
+  if(!objectMap(x.fanclub)||!objectMap(x.fanclub.idolClaims)||!objectMap(x.fanclub.unitClaims)||!Array.isArray(x.fanclub.used)||!nonnegative(x.fanclub.starts)||!nonnegative(x.fanclub.completed))throw Error('広報データが不正です');
+  if(!objectMap(x.development)||!objectMap(x.development.claims)||!objectMap(x.development.lessons)||!objectMap(x.costumes)||!objectMap(x.costumes.owned)||!objectMap(x.costumes.equipped)||!objectMap(x.costumes.pity)||!Array.isArray(x.scoutHistory)||!objectMap(x.presets)||typeof x.guideClaimed!=='boolean')throw Error('拡張データが不正です');
+  if(!objectMap(x.record.tourClears)||!objectMap(x.record.festivalClears)||!objectMap(x.record.endlessBest)||!objectMap(x.record.endlessMonthly)||!objectMap(x.record.endlessRewards)||!objectMap(x.record.unitClears))throw Error('大会記録が不正です');
+ }
+ if(x.run&&(!objectMap(x.run)||!Array.isArray(x.run.party)||!x.run.party.length||x.run.party.some(id=>!x.idols[id])||!nonnegative(x.run.depth)||!nonnegative(x.run.cleared)))throw Error('遠征データが不正です');
+ if(x.battle&&(!x.run||!Array.isArray(x.battle.teams)||x.battle.teams.length!==2||x.battle.teams.some(t=>!Array.isArray(t)||!t.length||t.length>5)))throw Error('対戦データが不正です');
  return x;
 }
 export function migrateSave(x){
@@ -30,7 +43,8 @@ export function migrateSave(x){
  if(next.schemaVersion===5){next.record.festivalClears??={};next.schemaVersion=6;next.catalogVersion='0.7';}
  if(next.schemaVersion===6){next.fanclub??=emptyFanclub();next.schemaVersion=7;next.catalogVersion='0.8';}
  if(next.schemaVersion===7){next.record.tourClears??={};next.scoutHistory??=[];next.schemaVersion=8;next.catalogVersion='0.9';}
- return next;
+ if(next.schemaVersion===8){next.guideClaimed??=false;next.schemaVersion=9;next.catalogVersion='1.0';}
+ validateSave(next);return next;
 }
 const pick=(a,rng)=>a[Math.min(a.length-1,Math.floor(rng()*a.length))];
 const shuffle=(a,rng)=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;};
