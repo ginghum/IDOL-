@@ -29,6 +29,12 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  await page.locator('nav [data-value=home]').click();await page.locator('.quick-grid [data-value=activity]').click();await page.screenshot({path:'ui-mobile-activity.png'});
  await page.locator('nav [data-value=home]').click();await page.locator('.quick-grid [data-value=dex]').click();await page.screenshot({path:'ui-mobile-dex.png'});
  const mobile=await page.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth,h:innerHeight,sh:document.documentElement.scrollHeight}));if(mobile.sw>mobile.w||mobile.sh>mobile.h)throw Error('Mobile overflow '+JSON.stringify(mobile));
+ // Two pages cannot overwrite an older snapshot after another page saves.
+ const second=await context.newPage();await second.goto('http://127.0.0.1:8765/');await second.waitForSelector('.app-shell');
+ await page.locator('nav [data-value=idols]').click();const oldRevision=await page.evaluate(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')).saveRevision);
+ await page.locator('[data-act=train]').click();await page.waitForFunction(old=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')).saveRevision!==old,oldRevision);
+ await second.locator('nav [data-value=idols]').click();await second.locator('[data-act=train]').click();await second.waitForSelector('.save-conflict');
+ await second.close();
  console.log(JSON.stringify({errors:errs,metrics,saves:5,battleWins:snap.record.wins,battleLosses:snap.record.losses}));if(errs.length)throw Error(errs.join('\n'));
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

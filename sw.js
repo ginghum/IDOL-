@@ -1,6 +1,6 @@
 // Cache only this project's own resources; never clear save storage.
-const PREFIX='idol-infinity-app-',CACHE=PREFIX+'0.3.0';
-const CORE=['./','./index.html','./style.css','./manifest.webmanifest','./src/app.js','./src/catalog.js','./src/battle.js','./src/progression.js','./src/save.js','./src/activity.js','./design/roster-jodol.json','./design/roster-dandol.json','./assets/faces.json','./assets/nav.webp','./assets/atrium.webp','./assets/stage.webp','./assets/city.webp','./assets/gacha.webp','./assets/audience.webp',...['jodol','dandol'].flatMap(x=>Array.from({length:6},(_,i)=>'./assets/'+x+'-faces-'+(i+1)+'.webp'))];
+const PREFIX='idol-infinity-app-',CACHE=PREFIX+'0.3.1';
+const CORE=['./','./index.html','./style.css','./manifest.webmanifest','./src/app.js','./src/catalog.js','./src/battle.js','./src/progression.js','./src/save.js','./src/activity.js','./design/roster-jodol.json','./design/roster-dandol.json','./assets/faces.json','./assets/nav.webp','./assets/atrium.webp','./assets/stage.webp','./assets/city.webp','./assets/gacha.webp','./assets/audience.webp','./assets/status-icons.webp','./assets/training-icons.webp','./assets/reveal-effects.webp',...['jodol','dandol'].flatMap(x=>Array.from({length:6},(_,i)=>'./assets/'+x+'-faces-'+(i+1)+'.webp'))];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(p=>new Request(p,{cache:'reload'}))))));
 // No skipWaiting: running battles finish under their existing code version.
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(x=>x.startsWith(PREFIX)&&x!==CACHE).map(x=>caches.delete(x))))));
