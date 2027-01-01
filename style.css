@@ -76,3 +76,20 @@
  .scout-card .draw-option b{font-size:14px}
  .scout-card .scout-faces,.scout-card .vinyl{overflow:hidden}
 }
+/* Prevent intrinsic text/image sizes from widening the fixed mobile viewport. */
+.app-shell:has(.view-scout){grid-template-columns:minmax(0,1fr)}
+.view-scout{min-width:0}
+.view-scout .view-head>div:first-child{min-width:0;overflow-wrap:anywhere}
+.scout-grid{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+.scout-card{grid-template-columns:minmax(0,1fr);width:100%}
+.scout-card>*{min-width:0;max-width:100%}
+.scout-card h2,.scout-card p{overflow-wrap:anywhere;text-align:center}
+@media(max-width:360px){
+ .view-scout{padding:7px;gap:5px}
+ .view-scout .view-head{gap:4px}
+ .view-scout .view-head>div:last-child{max-width:59%}
+ .scout-card{padding:6px;gap:4px}
+ .scout-card .draw-buttons{gap:3px}
+ .scout-card .draw-option{padding:6px 1px}
+ .scout-card .draw-option small{font-size:9px}
+}

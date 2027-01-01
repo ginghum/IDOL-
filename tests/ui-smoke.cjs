@@ -99,7 +99,7 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  for(const size of [{width:390,height:844},{width:320,height:568},{width:740,height:360},{width:1280,height:720}]){
   await replay.setViewportSize(size);
   const visible=await replay.locator('.draw-option[data-value$=":10"]').evaluateAll(nodes=>nodes.length===2&&nodes.every(n=>{const r=n.getBoundingClientRect(),card=n.closest('.scout-card').getBoundingClientRect();return n.innerText.includes('10連')&&r.width>0&&r.height>0&&r.top>=card.top&&r.bottom<=card.bottom+1&&r.right<=card.right+1&&r.left>=card.left-1&&r.bottom<=innerHeight&&r.right<=innerWidth}));
-  if(!visible)throw Error('10連 button clipped '+JSON.stringify(size));
+  if(!visible){const details=await replay.locator('.draw-option[data-value$=":10"]').evaluateAll(nodes=>nodes.map(n=>({text:n.innerText,rect:n.getBoundingClientRect().toJSON(),card:n.closest('.scout-card').getBoundingClientRect().toJSON(),view:n.closest('.view').getBoundingClientRect().toJSON()})));throw Error('10連 button clipped '+JSON.stringify({size,details}));}
  }
  await replay.setViewportSize({width:390,height:844});await replay.locator('[data-value="idol:10"]').click();await replay.locator('[data-act=draw-confirmed]').click();
  const drawn=await replay.locator('.draw-results').evaluate(n=>n.children.length);if(drawn!==10)throw Error('10連 results '+drawn);
