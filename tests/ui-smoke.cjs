@@ -2,9 +2,11 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
  const context=await browser.newContext({viewport:{width:1280,height:720}});
- await context.route('https://ginghum.github.io/IDOL/**',route=>route.abort());
+ await context.route('https://ginghum.github.io/IDOL/**',route=>route.request().url().includes('/idol-')?route.fulfill({contentType:'image/svg+xml',headers:{'access-control-allow-origin':'*'},body:'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="150"><rect width="100" height="150" fill="#16081c"/><rect x="25" y="15" width="50" height="120" fill="#b68ca7"/></svg>'}):route.abort());
  const page=await context.newPage();let errs=[];page.on('pageerror',e=>errs.push(e.message));
  await page.goto('http://127.0.0.1:8765/');await page.waitForSelector('.starter-grid');
+ await page.waitForSelector('.portrait-ready img');
+ const alpha=await page.locator('.portrait-ready img').evaluate(img=>{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.drawImage(img,0,0);return [x.getImageData(0,0,1,1).data[3],x.getImageData(50,75,1,1).data[3]]});if(alpha[0]!==0||alpha[1]!==255)throw Error('Portrait transparency failed '+alpha);
  await page.screenshot({path:'ui-starter.png'});
  await page.locator('[data-act=begin]').click();await page.locator('[data-act=close-modal]').click();await page.waitForSelector('.home-layout');
  await page.screenshot({path:'ui-home.png'});

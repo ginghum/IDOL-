@@ -47,3 +47,6 @@
 @media(max-width:760px){.detail-panel{overflow:auto;gap:4px}.detail-tabs .btn{padding:4px;font-size:10px}.detail-panel .stat-bars{gap:3px 6px}.detail-panel .ability{padding:5px}.detail-panel .ability p{font-size:10px;margin:2px 0}.detail-panel .pinned-training .btn{padding:6px 8px;font-size:10px}.hero-info .btn{margin-right:3px}.guide-step{padding:6px}.view-settings .settings-grid{gap:7px}.view-settings .side-panel{padding:8px;gap:5px}}
 
 .maintenance-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.btn.danger{background:#a3294b;color:white;border:1px solid #d1617d}.btn.danger:disabled{opacity:.45;cursor:not-allowed}.danger-text{color:#a3294b;font-weight:700}.modal #reset-phrase,.modal #debug-code{width:100%;padding:12px;border:1px solid #aeb4d0;border-radius:9px;background:white;color:#151a35;font-size:16px;box-sizing:border-box}.intro-header .btn{flex-shrink:0}
+
+/* Keep the placeholder out of the silhouette once the portrait is available. */
+.portrait-ready .portrait-fallback{visibility:hidden}
