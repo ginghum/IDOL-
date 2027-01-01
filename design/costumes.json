@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "note": "実際の衣装差分イラストが用意できたものだけ追加する。通常アイドルとは別ID、性能変化なし。",
+  "outfits": [],
+  "banners": [
+    {
+      "id": "special-costume-01",
+      "name": "限定衣装スカウト",
+      "outfitIds": []
+    }
+  ]
+}
