@@ -270,6 +270,7 @@ export function step(b,cat,action){
  const s=b.turn,a=active(b,s),d=active(b,1-s);
  if(!legalActions(b,s).includes(action))throw Error('選択不可: '+action);
  b.turnCount++;b.totalActions++;
+ const beforeHp=a.hp;let feedback={action,side:s,actorId:a.id,targetId:d.id,damage:0,critical:false,healing:0,eliminated:null};
  if(action==='guard')guard(b,a,d);
  else{
   const old=a.lastNormal,ultimate=action==='ultimate',song=ultimate?cat.songMap[a.song]:null,attr=ultimate?(song?.attribute||TYPES[0]):action;
@@ -286,7 +287,7 @@ export function step(b,cat,action){
   let damage=Math.max(1,Math.round((basePower(a,attr,b)*(ctx.power||1)*(1+clamp(ctx.boost,-.6,1.5))+(ctx.flat||0))*(1-mit)*(crit?1.4:1)));
   const oldHp=d.hp;damage=Math.min(damage,d.hp);
   if(d.hp-damage<=0&&d.id==='jodol:chie'&&stageFlag(d,'survive')){damage=Math.max(0,d.hp-1);gain(d,15);announce(b,d,'ひとすじの勇気')}
-  d.hp=Math.max(0,d.hp-damage);gain(d,8);
+  d.hp=Math.max(0,d.hp-damage);feedback.damage=damage;feedback.critical=crit;gain(d,8);
   if(ultimate){a.gauge=0;a.songsUsed++;b.songHistory[s]++;a.lastDamage=damage;songAfter(b,a,d,song);a.lastNormal=null;a.stacks=0}
   else {const amount=Math.max(0,18+(ctx.charge||0));gain(a,amount);if(d.id==='jodol:kagami'&&amount>=20)debuffGauge(b,d,a,5);afterNormal(b,a,d,attr,crit,damage);if(a.entryHeal){recover(b,a,d,a.maxHp*a.entryHeal);a.entryHeal=0}}
   if(d.id==='dandol:nanaho'&&a.gauge>=80&&flag(d,'prank'))debuffGauge(b,d,a,12);
@@ -298,7 +299,7 @@ export function step(b,cat,action){
  }
  if(a.guardCD>0)a.guardCD--;
  if(d.hp<=0){
-  d.prevNormal=d.lastNormal||d.prevNormal;
+  feedback.eliminated=d.id;d.prevNormal=d.lastNormal||d.prevNormal;
   afterDefeat(b,d,1-s);afterVictory(b,a,d,s);b.last[1-s]=d;
   log(b,d.name+'が出番を終えた。');
   b.index[1-s]++;b.duel++;
@@ -307,10 +308,11 @@ export function step(b,cat,action){
  }else if(b.turnCount>=100){
   // No infinite battle: decide duel by remaining HP ratio, then HP, then seeded tie.
   const loser=pct(a)===pct(d)?(a.hp===d.hp?(rng(b)<.5?s:1-s):a.hp<d.hp?s:1-s):pct(a)<pct(d)?s:1-s;
-  const l=active(b,loser),w=active(b,1-loser);l.hp=0;afterDefeat(b,l,loser);afterVictory(b,w,l,1-loser);b.last[loser]=l;b.index[loser]++;b.duel++;
+  const l=active(b,loser),w=active(b,1-loser);feedback.eliminated=l.id;l.hp=0;afterDefeat(b,l,loser);afterVictory(b,w,l,1-loser);b.last[loser]=l;b.index[loser]++;b.duel++;
   if(!active(b,loser))b.winner=1-loser;else startDuel(b);
   log(b,'時間切れ：判定決着');
  }else b.turn=1-s;
+ feedback.healing=Math.max(0,a.hp-beforeHp);b.actionResult=feedback;
  return b;
 }
 export function chooseCPU(b,cat){
