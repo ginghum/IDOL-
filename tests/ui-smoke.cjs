@@ -100,6 +100,11 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
   await replay.setViewportSize(size);
   const visible=await replay.locator('.draw-option[data-value$=":10"]').evaluateAll(nodes=>nodes.length===2&&nodes.every(n=>{const r=n.getBoundingClientRect(),card=n.closest('.scout-card').getBoundingClientRect();return n.innerText.includes('10連')&&r.width>0&&r.height>0&&r.top>=card.top&&r.bottom<=card.bottom+1&&r.right<=card.right+1&&r.left>=card.left-1&&r.bottom<=innerHeight&&r.right<=innerWidth}));
   if(!visible){const details=await replay.locator('.draw-option[data-value$=":10"]').evaluateAll(nodes=>nodes.map(n=>({text:n.innerText,rect:n.getBoundingClientRect().toJSON(),card:n.closest('.scout-card').getBoundingClientRect().toJSON(),view:n.closest('.view').getBoundingClientRect().toJSON()})));throw Error('10連 button clipped '+JSON.stringify({size,details}));}
+  const colorCheck=await replay.locator('.draw-option[data-value$=":10"]').evaluateAll(nodes=>{
+   const lum=color=>{const channels=color.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*channels[0]+.7152*channels[1]+.0722*channels[2]};
+   return nodes.flatMap(n=>[...n.querySelectorAll('b,small')].map(c=>{const fg=getComputedStyle(c).color,bg=getComputedStyle(n).backgroundColor,ratio=(Math.max(lum(fg),lum(bg))+.05)/(Math.min(lum(fg),lum(bg))+.05);return {text:c.innerText,fg,bg,ratio};}));
+  });
+  if(colorCheck.length!==4||colorCheck.some(x=>x.ratio<4.5))throw Error('10連 text contrast '+JSON.stringify({size,colorCheck}));
  }
  await replay.setViewportSize({width:390,height:844});await replay.locator('[data-value="idol:10"]').click();await replay.locator('[data-act=draw-confirmed]').click();
  const drawn=await replay.locator('.draw-results').evaluate(n=>n.children.length);if(drawn!==10)throw Error('10連 results '+drawn);
@@ -115,6 +120,21 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  await replay.locator('[data-act=repeat-stop]').first().click();
  await replay.waitForFunction(()=>!document.querySelector('[data-act=repeat-stop]'));await replay.screenshot({path:'ui-auto-repeat.png'});
  await replayCtx.close();
+ // Force a defeat in a cleared high-level stage, then check actual automatic re-entry.
+ const lossSeed=P.freshSave();P.startGame(lossSeed,cat,'jodol:kayo');P.setParty(lossSeed,cat,[lossSeed.party[0]]);
+ for(const st of P.stages.slice(0,-1))lossSeed.record.clears[st.id]=1;
+ const hard='league-18';P.beginRun(lossSeed,cat,hard);P.selectNode(lossSeed,cat,'live');
+ const first=lossSeed.battle;first.turn=0;first.teams[0][0].hp=1;
+ for(const k of ['vocal','dance','charm'])first.teams[1][0].stats[k]=10000;
+ const lossCtx=await browser.newContext({viewport:{width:390,height:844}});await lossCtx.route('https://ginghum.github.io/IDOL/**',route=>route.abort());
+ await lossCtx.addInitScript(data=>{if(!localStorage.getItem('idol-infinity-save-v1'))localStorage.setItem('idol-infinity-save-v1',JSON.stringify(data))},lossSeed);
+ const lossPage=await lossCtx.newPage();lossPage.on('pageerror',e=>errs.push(e.message));await lossPage.goto('http://127.0.0.1:8765/');await lossPage.waitForSelector('.battle-layout');
+ await lossPage.locator('[data-act=auto]').click();
+ await lossPage.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('idol-infinity-save-v1'));return s.record.losses>=1&&s.run?.stageId==='league-18'&&s.run.depth===0&&s.battle?.winner===null},{},{timeout:45000});
+ await lossPage.waitForSelector('.battle-layout');await lossPage.locator('[data-act=repeat-stop]').click();await lossPage.waitForFunction(()=>!document.querySelector('[data-act=repeat-stop]'));
+ await lossPage.screenshot({path:'ui-auto-retry-after-loss.png'});await lossCtx.close();
+
  console.log(JSON.stringify({errors:errs,metrics,saves:5,battleWins:snap.record.wins,battleLosses:snap.record.losses}));if(errs.length)throw Error(errs.join('\n'));
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});
+

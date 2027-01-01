@@ -36,3 +36,12 @@ test('loss ends a replay without giving clear progress; first clear does not cou
  assert.equal(s.record.clears.rookie,1);assert.equal(guideSteps(s).find(x=>x.id==='idle').done,false);
  P.beginAutoRepeat(s,cat,'rookie');P.autoRouteStep(s,cat,'rookie');s.battle.winner=1;const result=P.settleBattle(s,cat,Date.now(),true);assert.equal(result.ended,true);assert.equal(result.win,false);assert.equal(s.run,null);assert.equal(s.record.clears.rookie,1);
 });
+
+test('a defeated round can restart the same cleared stage with fresh relics and no duplicate payout',()=>{
+ const s=setup();s.record.clears.rookie=1;const money=s.money;
+ P.beginAutoRepeat(s,cat,'rookie');P.autoRouteStep(s,cat,'rookie');s.battle.winner=0;P.settleBattle(s,cat,Date.now(),true);
+ P.autoRouteStep(s,cat,'rookie');assert.ok(Object.keys(s.run.relics).length);P.autoRouteStep(s,cat,'rookie');s.battle.winner=1;
+ const loss=P.settleBattle(s,cat,Date.now(),true);assert.equal(loss.win,false);assert.equal(loss.ended,true);assert.equal(s.run,null);assert.equal(s.record.losses,1);assert.equal(s.record.clears.rookie,1);assert.equal(s.money,money+258+52);assert.throws(()=>P.settleBattle(s,cat));
+ P.beginAutoRepeat(s,cat,'rookie');assert.equal(s.run.depth,0);assert.deepEqual(s.run.relics,{});assert.deepEqual(s.run.condition,{});assert.equal(s.money,money+258+52);
+ P.autoRouteStep(s,cat,'rookie');assert.equal(s.battle.winner,null);
+});

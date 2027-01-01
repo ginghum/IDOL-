@@ -202,7 +202,10 @@ export function autoRouteStep(s,cat,stageId,rng=Math.random){
 function cpuTeam(cat,st,depth,count=5,rng=Math.random){
  const groups=Object.values(cat.chars.reduce((a,c)=>{(a[c.unitId]??=[]).push(c);return a},{}));
  const group=st.unitId?groups.find(g=>g[0].unitId===st.unitId)||pick(groups,rng):pick(groups,rng);
- const selected=unique([...shuffle(group,rng).map(c=>c.id),...shuffle(cat.chars,rng).map(c=>c.id)]).slice(0,count);
+ // The nucleus and every extra member must belong to the same idol series.
+ const series=group[0].series;
+ const sameSeries=cat.chars.filter(c=>c.series===series);
+ const selected=unique([...shuffle(group,rng).map(c=>c.id),...shuffle(sameSeries,rng).map(c=>c.id)]).slice(0,count);
  return selected.map(id=>({id,level:clamp(st.level+depth+Math.floor(rng()*3)-2,1,100),song:cat.characters[id].signatureSongId,songLv:clamp(1+Math.floor(depth/2),1,20)}));
 }
 export function beginRun(s,cat,id){
@@ -314,3 +317,4 @@ export function offlinePreview(s,now=Date.now()){
 export function claimOffline(s,now=Date.now()){
  const q=offlinePreview(s,now);if(!q)throw Error('放置周回なし');grantXp(s,s.offline.party,q.xp,false);s.money+=q.money;if(q.hours>=1)activityTick(s,'offline',1,now);s.offline=null;return q;
 }
+

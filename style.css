@@ -93,3 +93,9 @@
  .scout-card .draw-option{padding:6px 1px}
  .scout-card .draw-option small{font-size:9px}
 }
+
+
+/* Scout cards use white text; explicitly set the foreground of each light button. */
+.scout-card .draw-option:not(.primary){background:#fff;color:#26324a}
+.scout-card .draw-option.primary{color:#fff}
+.scout-card .draw-option b,.scout-card .draw-option small{color:inherit;-webkit-text-fill-color:currentColor}
