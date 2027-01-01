@@ -29,6 +29,14 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  await page.locator('nav [data-value=home]').click();await page.locator('.quick-grid [data-value=activity]').click();await page.screenshot({path:'ui-mobile-activity.png'});
  await page.locator('nav [data-value=home]').click();await page.locator('.quick-grid [data-value=dex]').click();await page.screenshot({path:'ui-mobile-dex.png'});
  const mobile=await page.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth,h:innerHeight,sh:document.documentElement.scrollHeight}));if(mobile.sw>mobile.w||mobile.sh>mobile.h)throw Error('Mobile overflow '+JSON.stringify(mobile));
+ // Free live is isolated from career data and supports both human turns.
+ await page.locator('nav [data-value=live]').click();await page.locator('[data-value=practice]').click();
+ await page.locator('[data-act=practice-mode][data-value=local]').click();await page.locator('[data-act=practice-size][data-value="1"]').click();
+ const careerBefore=await page.evaluate(()=>localStorage.getItem('idol-infinity-save-v1'));
+ await page.locator('[data-act=practice-start]').click();await page.waitForSelector('.battle-layout');
+ await page.locator('[data-act=action][data-value=vocal]').click();await page.locator('[data-act=action][data-value=dance]').click();
+ await page.screenshot({path:'ui-practice.png'});await page.locator('[data-act=practice-stop]').click();
+ const careerAfter=await page.evaluate(()=>localStorage.getItem('idol-infinity-save-v1'));if(careerBefore!==careerAfter)throw Error('Practice changed career storage');
  // Two pages cannot overwrite an older snapshot after another page saves.
  const second=await context.newPage();await second.goto('http://127.0.0.1:8765/');await second.waitForSelector('.app-shell');
  await page.locator('nav [data-value=idols]').click();const oldRevision=await page.evaluate(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')).saveRevision);
