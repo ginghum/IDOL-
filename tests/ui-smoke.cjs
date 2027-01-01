@@ -86,6 +86,35 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  if(reset.current.started||reset.current.jewels!==180||reset.current.money!==1000||Object.keys(reset.current.idols).length||reset.backup.jewels!==pre.jewels+1000000)throw Error('Reset or backup invalid');
  await page.locator('[data-act=recovery-menu]').click();const resetDownload=page.waitForEvent('download');await page.locator('[data-act=export-reset]').click();const resetFile=await resetDownload;const restored=JSON.parse(fs.readFileSync(await resetFile.path(),'utf8'));if(!restored.started||restored.jewels!==pre.jewels+1000000)throw Error('Reset backup not recoverable');
 
+ // Separate seeded career: repeat completed stages and verify compact scout/shop UI.
+ const P=await import('../src/progression.js'), {catalogFrom}=await import('../src/catalog.js');
+ const read=p=>JSON.parse(fs.readFileSync(path.join(__dirname,'..',p),'utf8'));
+ const cat=catalogFrom(read('design/roster-jodol.json'),read('design/roster-dandol.json'),read('assets/faces.json'));
+ const seed=P.freshSave();P.startGame(seed,cat,'jodol:kayo');for(const a of Object.values(seed.idols))a.xp=P.XP_CAP;
+ seed.record.clears.rookie=1;seed.money=100000000;seed.jewels=1000000;
+ const replayCtx=await browser.newContext({viewport:{width:390,height:844}});await replayCtx.route('https://ginghum.github.io/IDOL/**',route=>route.abort());
+ await replayCtx.addInitScript(data=>{if(!localStorage.getItem('idol-infinity-save-v1'))localStorage.setItem('idol-infinity-save-v1',JSON.stringify(data))},seed);
+ const replay=await replayCtx.newPage();replay.on('pageerror',e=>errs.push(e.message));await replay.goto('http://127.0.0.1:8765/');await replay.waitForSelector('.app-shell');
+ await replay.locator('nav [data-value=scout]').click();
+ for(const size of [{width:390,height:844},{width:320,height:568},{width:740,height:360},{width:1280,height:720}]){
+  await replay.setViewportSize(size);
+  const visible=await replay.locator('.draw-option[data-value$=":10"]').evaluateAll(nodes=>nodes.length===2&&nodes.every(n=>{const r=n.getBoundingClientRect(),card=n.closest('.scout-card').getBoundingClientRect();return n.innerText.includes('10連')&&r.width>0&&r.height>0&&r.top>=card.top&&r.bottom<=card.bottom+1&&r.right<=card.right+1&&r.left>=card.left-1&&r.bottom<=innerHeight&&r.right<=innerWidth}));
+  if(!visible)throw Error('10連 button clipped '+JSON.stringify(size));
+ }
+ await replay.setViewportSize({width:390,height:844});await replay.locator('[data-value="idol:10"]').click();await replay.locator('[data-act=draw-confirmed]').click();
+ const drawn=await replay.locator('.draw-results').evaluate(n=>n.children.length);if(drawn!==10)throw Error('10連 results '+drawn);
+ await replay.locator('[data-act=close-modal]').click();await replay.locator('nav [data-value=shop]').click();const gear=replay.locator('.gear-scroll');
+ await gear.evaluate(n=>n.scrollLeft=n.scrollWidth);
+ const scrollBefore=await gear.evaluate(n=>n.scrollLeft);if(scrollBefore<20)throw Error('Gear scroll test invalid');
+ const lastGear=replay.locator('[data-act=buy-gear]').last();const gearId=await lastGear.getAttribute('data-value');
+ await lastGear.click();await replay.waitForFunction(id=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')).accessories[id]===1,gearId);
+ const scrollAfter=await gear.evaluate(n=>n.scrollLeft);if(Math.abs(scrollBefore-scrollAfter)>2)throw Error('Gear scroll reset '+scrollBefore+' -> '+scrollAfter);
+ await replay.locator('nav [data-value=live]').click();await replay.locator('#repeat-stage').selectOption('rookie');await replay.locator('[data-act=repeat-start]').click();
+ await replay.waitForSelector('.battle-layout');for(let i=0;i<3;i++)await replay.locator('[data-act=speed]').click();
+ await replay.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('idol-infinity-save-v1'));return s.record.clears.rookie>=3&&s.run?.stageId==='rookie'},{},{timeout:90000});
+ await replay.locator('[data-act=repeat-stop]').first().click();
+ await replay.waitForFunction(()=>!document.querySelector('[data-act=repeat-stop]'));await replay.screenshot({path:'ui-auto-repeat.png'});
+ await replayCtx.close();
  console.log(JSON.stringify({errors:errs,metrics,saves:5,battleWins:snap.record.wins,battleLosses:snap.record.losses}));if(errs.length)throw Error(errs.join('\n'));
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

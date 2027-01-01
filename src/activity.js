@@ -22,7 +22,7 @@ export function missions(s,cat,now=Date.now(),levelAt=()=>1){
  const p=periods(now),a=s.activity||emptyActivity(),day=a.periods['day:'+p.day]||{},week=a.periods['week:'+p.week]||{},month=a.periods['month:'+p.month]||{};
  const out=[],add=(scope,key,name,goal,value,reward)=>out.push(task(scope+':'+p[scope]+':'+key,scope,name,goal,value,reward));
  for(const [id,name,goal,value,reward] of [
- ['appear','ライブに1回出場',1,day.live,{money:150}],['win','ライブで2勝',2,day.win,{jewels:10}],['work','特訓を1回行う',1,day.train,{money:150}],['idle','放置周回報酬を受取',1,day.offline,{jewels:10}]])add('day',id,name,goal,value,reward);
+ ['appear','ライブに1回出場',1,day.live,{money:150}],['win','ライブで2勝',2,day.win,{jewels:10}],['work','特訓を1回行う',1,day.train,{money:150}],['idle','オート周回で大会をクリア',1,day.offline,{jewels:10}]])add('day',id,name,goal,value,reward);
  for(const [id,name,goal,value,reward] of [
  ['live','ライブに15回出場',15,week.live,{jewels:40}],['clear','遠征を3回完走',3,week.clear,{medals:3}],['train','特訓を5回行う',5,week.train,{money:1000}],['units','ユニット杯を1回制覇',1,week.unit,{medals:4}]])add('week',id,name,goal,value,reward);
  for(const [id,name,goal,value,reward] of [

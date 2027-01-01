@@ -176,6 +176,29 @@ export function stageUnlocked(s,st,cat){if(st.rank>rank(s))return false;if(isEnd
 export function stageReason(s,st,cat){if(st.rank>rank(s))return '事務所ランク '+st.rank+' 必要';if(isEndless(st)&&s.party.length!==5)return '5人編成で挑戦';if(st.tour)return tourReason(s,st);if(st.festival)return festivalReason(s,st,cat);if(st.unitId&&st.tier>1&&!s.record.unitClears?.['unit:'+st.unitId+':'+(st.tier-1)])return '前の杯を制覇';if(st.unitId&&s.party.filter(id=>cat.characters[id]?.unitId===st.unitId).length<st.required)return '同所属 '+st.required+'人以上を編成';return null}
 export function stageCleared(s,st){return st.tour?s.record.tourClears?.[st.id]:st.festival?s.record.festivalClears?.[st.id]:st.unitId?s.record.unitClears?.[st.id]:st.event?s.record.eventClears?.[st.id]:s.record.clears[st.id]}
 
+// Auto replay only uses finite, currently available, already cleared stages.
+export function repeatableStages(s,cat,now=Date.now()){
+ return [...stages,...eventStages(s,now),...unitStages(cat),...FESTIVALS].filter(st=>st.nodes>0&&!st.tour&&!isEndless(st)&&stageCleared(s,st)>0&&stageUnlocked(s,st,cat));
+}
+export function canAutoRepeat(s,cat,stageId,now=Date.now()){return repeatableStages(s,cat,now).some(st=>st.id===stageId);}
+export function beginAutoRepeat(s,cat,stageId){
+ if(!canAutoRepeat(s,cat,stageId))throw Error('現在挑戦できるクリア済み大会のみ周回できます');
+ beginRun(s,cat,stageId);
+}
+export function autoRouteStep(s,cat,stageId,rng=Math.random){
+ if(!s.run||s.run.stageId!==stageId||s.battle)throw Error('自動周回の進行が不正です');
+ if(s.run.reward?.length){
+  const choices=relicChoices(s.run);
+  const totals={vocal:0,dance:0,charm:0};for(const id of s.run.party)for(const k of Object.keys(totals))totals[k]+=cat.characters[id]?.stats[k]||0;
+  const best=Object.keys(totals).sort((a,b)=>totals[b]-totals[a])[0];
+  const order=['rest','gauge',best,'stamina','mental','technique','vocal','dance','charm'];
+  const choice=choices.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id))[0];
+  if(!choice)throw Error('遠征ボーナスがありません');
+  selectRelic(s,choice.id);return {type:'relic',message:choice.label};
+ }
+ return selectNode(s,cat,'live',rng);
+}
+
 function cpuTeam(cat,st,depth,count=5,rng=Math.random){
  const groups=Object.values(cat.chars.reduce((a,c)=>{(a[c.unitId]??=[]).push(c);return a},{}));
  const group=st.unitId?groups.find(g=>g[0].unitId===st.unitId)||pick(groups,rng):pick(groups,rng);
@@ -257,17 +280,18 @@ export function grantXp(s,ids,amount,participation=true){
  }
 }
 function dailyReward(s,now){const date=dateKey(now);if(s.daily.date!==date)s.daily={date,rewardedWins:0};if(s.daily.rewardedWins<4){s.jewels+=30;s.daily.rewardedWins++;return 30}return 0}
-export function settleBattle(s,cat,now=Date.now()){
+export function settleBattle(s,cat,now=Date.now(),autoRepeat=false){
  const b=s.battle,r=s.run;if(!b||b.winner===null||!r||!r.pending)throw Error('確定前');
  const st=runStage(r);const win=b.winner===0,endless=isEndless(st);
  const oldFans=Object.values(s.activity?.fans||{}).reduce((n,v)=>n+v,0);awardFans(s,r.party,b.teams[0].slice(0,Math.min(b.teams[0].length,b.index[0]+1)).map(x=>x.id),win,st.level);activityTick(s,'fans',Object.values(s.activity.fans).reduce((n,v)=>n+v,0)-oldFans,now);activityTick(s,'live',1,now);if(win)activityTick(s,'win',1,now);
- const xp=Math.round((380+st.level*12+Math.min(r.depth,30)*30)*(win?1:.25)),money=Math.round((250+st.level*8)*(win?1:.2));
+ const repeat=autoRepeat&&!st.tour&&!endless&&!!stageCleared(s,st);
+ const xp=Math.round((380+st.level*12+Math.min(r.depth,30)*30)*(win?1:.25)*(repeat?1+.04*(s.levels.office-1):1)),money=Math.round((250+st.level*8)*(win?1:.2));
  grantXp(s,r.party,xp);s.money+=money;r.xp+=xp;r.money+=money;
  let jewels=0,endlessRewards=[],festivalBonus=null,tourBonus=null;if(win){s.bonds??={};for(let i=0;i<r.party.length;i++)for(let j=i+1;j<r.party.length;j++){const k=bondKey(r.party[i],r.party[j]);s.bonds[k]=Math.min(75,(s.bonds[k]||0)+1)}for(const p of b.teams[0])r.condition[p.id]=Math.min(1,Math.max(st.festival?.92:.78,p.hp/p.maxHp+.45+relicCount(r,'rest')*.04));s.record.wins++;jewels=dailyReward(s,now);r.depth++;r.cleared++;r.endlessSupportUsed=false;if(endless){endlessRewards=recordEndless(s,st,r.cleared,now);jewels+=endlessRewards.reduce((n,x)=>n+x.jewels,0);}if(!endless&&!st.tour)s.record.peak=Math.max(s.record.peak,r.depth*(st.rank===21?1:0));}
  else s.record.losses++;
  s.battle=null;r.pending=false;
  let ended=!win||!!(st.nodes&&r.depth>=st.nodes);
- if(ended&&win){activityTick(s,'clear',1,now);if(st.unitId)activityTick(s,'unit',1,now);const records=st.tour?(s.record.tourClears??={}):st.festival?(s.record.festivalClears??={}):st.unitId?(s.record.unitClears??={}):st.event?(s.record.eventClears??={}):s.record.clears;const first=!records[st.id];records[st.id]=(records[st.id]||0)+1;if(first&&st.tour){tourBonus=tourReward(st);s.jewels+=tourBonus.jewels;jewels+=tourBonus.jewels;s.medals+=tourBonus.medals;s.styleTickets+=tourBonus.styleTickets;}else if(first&&st.festival){festivalBonus=festivalReward(st);s.jewels+=festivalBonus.jewels;jewels+=festivalBonus.jewels;s.medals+=festivalBonus.medals;s.styleTickets+=festivalBonus.styleTickets;}else if(first){const bonus=st.unitId?30*st.tier:st.event?(st.event==='monthly'?60:0):90;s.jewels+=bonus;jewels+=bonus;s.medals+=st.unitId?3*st.tier:st.event==='monthly'?15:st.event==='weekly'?8:st.event==='daily'?3:5}}
+ if(ended&&win){if(repeat)activityTick(s,'offline',1,now);activityTick(s,'clear',1,now);if(st.unitId)activityTick(s,'unit',1,now);const records=st.tour?(s.record.tourClears??={}):st.festival?(s.record.festivalClears??={}):st.unitId?(s.record.unitClears??={}):st.event?(s.record.eventClears??={}):s.record.clears;const first=!records[st.id];records[st.id]=(records[st.id]||0)+1;if(first&&st.tour){tourBonus=tourReward(st);s.jewels+=tourBonus.jewels;jewels+=tourBonus.jewels;s.medals+=tourBonus.medals;s.styleTickets+=tourBonus.styleTickets;}else if(first&&st.festival){festivalBonus=festivalReward(st);s.jewels+=festivalBonus.jewels;jewels+=festivalBonus.jewels;s.medals+=festivalBonus.medals;s.styleTickets+=festivalBonus.styleTickets;}else if(first){const bonus=st.unitId?30*st.tier:st.event?(st.event==='monthly'?60:0):90;s.jewels+=bonus;jewels+=bonus;s.medals+=st.unitId?3*st.tier:st.event==='monthly'?15:st.event==='weekly'?8:st.event==='daily'?3:5}}
  if(win&&!ended){if(st.tour)r.party=[...r.tourTeams[r.depth]];r.relics??={};r.reward=rollRelics(r);}
  const result={win,xp,money,jewels,ended,depth:r.depth,stage:st.name,endlessRewards,festivalBonus,tourBonus,endlessWins:endless?r.cleared:null};if(ended)s.run=null;return result;
 }

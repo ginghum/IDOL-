@@ -6,7 +6,7 @@ export function guideSteps(s){
  {id:'live',title:'最初のライブに勝利',done:s.record.wins>0,screen:'live',hint:'デビューライブでアピールを選ぶ'},
  {id:'clear',title:'デビューライブを制覇',done:!!s.record.clears.rookie,screen:'live',hint:'ルートの最終公演まで勝利する'},
  {id:'train',title:'アイドルを特訓',done:did('train'),screen:'idols',hint:'アイドル画面からマネーで特訓'},
- {id:'idle',title:'放置周回の報酬を受取',done:did('offline'),screen:'live',hint:'クリア済み大会で1時間以上周回'},
+ {id:'idle',title:'オート周回で大会をクリア',done:did('offline'),screen:'live',hint:'クリア済み大会をオート周回で1回完走'},
  {id:'scout',title:'スカウトを1回実施',done:(s.record.draws||0)+(s.record.songDraws||0)>0,screen:'scout',hint:'アイドルまたは楽曲のスカウト'}
  ];
 }
