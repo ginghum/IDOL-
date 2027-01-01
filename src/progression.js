@@ -3,14 +3,15 @@ import {emptyActivity,activityTick,awardFans} from './activity.js';
 import {ENDLESS,isEndless,endlessTier,isBoss,enemyGrowth,recordEndless} from './endgame.js';
 import {emptyCostumes} from './costumes.js';
 import {emptyFanclub} from './fanclub.js';
+import {TOURS,tourReason,tourTeams,tourReward} from './tour.js';
 import {FESTIVALS,festivalReason,festivalRivals,festivalReward} from './festivals.js';
-export const SAVE_VERSION=7,MAX_LEVEL=100,MAX_SONG_LEVEL=20;
+export const SAVE_VERSION=8,MAX_LEVEL=100,MAX_SONG_LEVEL=20;
 export const XP_CAP=1200000,SCOUT_PRICE=300,SONG_PRICE=180,TRAIN_PRICE=450,TRAIN_XP=240;
 export const xpAt=l=>Math.round(XP_CAP*Math.pow((clamp(l,1,100)-1)/99,2.4));
 export function levelAt(xp){let lo=1,hi=100;while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(xpAt(mid)<=xp)lo=mid;else hi=mid-1}return lo;}
 const dateKey=now=>new Date(now+9*3600000).toISOString().slice(0,10);
 const unique=(arr)=>[...new Set(arr)];
-export function freshSave(now=Date.now()){return {schemaVersion:SAVE_VERSION,catalogVersion:'0.8',id:globalThis.crypto?.randomUUID?.()||'save-'+now,createdAt:now,updatedAt:now,started:false,money:1000,jewels:180,medals:0,universal:0,styleTickets:0,costumes:emptyCostumes(),development:{claims:{},lessons:{}},idols:{},songs:{},accessories:{},bonds:{},activity:emptyActivity(),fanclub:emptyFanclub(),party:[],presets:{},favorite:null,levels:{studio:1,office:1},record:{wins:0,losses:0,clears:{},eventClears:{},unitClears:{},festivalClears:{},peak:0,endlessBest:{},endlessRewards:{},endlessMonthly:{},draws:0,songDraws:0},daily:{date:dateKey(now),rewardedWins:0},offline:null,run:null,battle:null,settings:{speed:1,auto:false}}}
+export function freshSave(now=Date.now()){return {schemaVersion:SAVE_VERSION,catalogVersion:'0.9',id:globalThis.crypto?.randomUUID?.()||'save-'+now,createdAt:now,updatedAt:now,started:false,money:1000,jewels:180,medals:0,universal:0,styleTickets:0,costumes:emptyCostumes(),development:{claims:{},lessons:{}},idols:{},songs:{},accessories:{},bonds:{},activity:emptyActivity(),fanclub:emptyFanclub(),scoutHistory:[],party:[],presets:{},favorite:null,levels:{studio:1,office:1},record:{wins:0,losses:0,clears:{},eventClears:{},unitClears:{},festivalClears:{},tourClears:{},peak:0,endlessBest:{},endlessRewards:{},endlessMonthly:{},draws:0,songDraws:0},daily:{date:dateKey(now),rewardedWins:0},offline:null,run:null,battle:null,settings:{speed:1,auto:false}}}
 export function validateSave(x){
  if(!x||typeof x!=='object'||!Number.isInteger(x.schemaVersion)||x.schemaVersion<1||x.schemaVersion>SAVE_VERSION)throw Error('セーブ形式またはバージョンが不明です');
  if(x.schemaVersion>=5&&(!Number.isFinite(x.styleTickets)||x.styleTickets<0))throw Error('衣装チケットが不正です');
@@ -28,6 +29,7 @@ export function migrateSave(x){
  if(next.schemaVersion===4){next.styleTickets??=0;next.costumes??=emptyCostumes();next.development??={claims:{},lessons:{}};next.record.endlessBest??={};next.record.endlessRewards??={};next.record.endlessMonthly??={};next.schemaVersion=5;next.catalogVersion='0.6';}
  if(next.schemaVersion===5){next.record.festivalClears??={};next.schemaVersion=6;next.catalogVersion='0.7';}
  if(next.schemaVersion===6){next.fanclub??=emptyFanclub();next.schemaVersion=7;next.catalogVersion='0.8';}
+ if(next.schemaVersion===7){next.record.tourClears??={};next.scoutHistory??=[];next.schemaVersion=8;next.catalogVersion='0.9';}
  return next;
 }
 const pick=(a,rng)=>a[Math.min(a.length-1,Math.floor(rng()*a.length))];
@@ -60,6 +62,7 @@ export function draw(s,cat,{series,type,n=1},rng=Math.random){
  s.jewels-=price;const results=[];
  for(let i=0;i<n;i++){const id=pick(pool,rng).id;results.push(type==='idol'?addIdol(s,cat,id):addSong(s,cat,id));}
  if(type==='idol')s.record.draws+=n;else s.record.songDraws+=n;
+ s.scoutHistory??=[];s.scoutHistory.unshift({at:Date.now(),type,series,n,price,results:structuredClone(results)});s.scoutHistory=s.scoutHistory.slice(0,30);
  return results;
 }
 export function exchange(s,cat,type,id){
@@ -77,9 +80,16 @@ export function savePreset(s,cat,slot){const k=slotKey(slot);if(!s.party.length|
 export function loadPreset(s,cat,slot){const k=slotKey(slot),ids=s.presets?.[k];if(!ids?.length)throw Error('未登録の編成です');setParty(s,cat,ids)}
 export function clearPreset(s,slot){const k=slotKey(slot);if(s.presets)delete s.presets[k];}
 export function equip(s,cat,id,songId){if(!s.idols[id]||!s.songs[songId]||!cat.songMap[songId])throw Error('未所持');if(s.run||s.battle)throw Error('ライブ中は変更不可');s.idols[id].song=songId;}
+export function trainQuote(s,id,amount=1){
+ const a=s.idols[id];if(!a||![1,10,100,'max','next'].includes(amount))throw Error('特訓条件不正');
+ const step=Math.round(TRAIN_XP*(1+.05*(s.levels.studio-1))),remaining=Math.max(0,XP_CAP-a.xp),cap=Math.ceil(remaining/step),afford=Math.floor(s.money/TRAIN_PRICE);
+ const requested=amount==='max'?afford:amount==='next'?Math.ceil(Math.max(0,xpAt(Math.min(100,levelAt(a.xp)+1))-a.xp)/step):amount;
+ const count=Math.min(cap,requested),xp=Math.min(remaining,count*step),cost=count*TRAIN_PRICE;
+ return {count,xp,cost,level:levelAt(a.xp+xp),available:count>0&&count<=afford&&!s.run&&!s.battle};
+}
 export function train(s,id,amount=1){
- if(!s.idols[id])throw Error('未所持');if(![1,10].includes(amount))throw Error('特訓回数が不正です');if(s.run||s.battle)throw Error('遠征中は特訓できません');const cost=TRAIN_PRICE*amount;if(s.money<cost)throw Error('マネー不足');if(s.idols[id].xp>=XP_CAP)throw Error('最大レベルです');
- s.money-=cost;activityTick(s,'train',amount);s.idols[id].xp=Math.min(XP_CAP,s.idols[id].xp+Math.round(TRAIN_XP*amount*(1+.05*(s.levels.studio-1))));
+ const q=trainQuote(s,id,amount);if(s.run||s.battle)throw Error('遠征中は特訓できません');if(!q.count)throw Error('最大レベルまたはマネー不足');if(!q.available)throw Error('マネー不足');
+ s.money-=q.cost;activityTick(s,'train',q.count);s.idols[id].xp+=q.xp;return q;
 }
 export function awaken(s,id){if(s.run||s.battle)throw Error('遠征中は才能開花できません');const a=s.idols[id];if(!a||a.talent>=5)throw Error('これ以上開花できません');const cost=15+5*a.talent;const use=Math.min(a.shards,cost);if(s.universal<cost-use)throw Error('才能の欠片不足');a.shards-=use;s.universal-=cost-use;a.talent++;}
 export function levelFacility(s,key){
@@ -123,14 +133,14 @@ export function eventStages(s,now=Date.now()){
  {id:'weekly:'+week,name:'週間チャレンジ',event:'weekly',level:Math.min(100,lv+3),nodes:4,bg:'stage',rank:2},
  {id:'monthly:'+month,name:'月間オールスター杯',event:'monthly',level:Math.min(100,lv+7),nodes:5,bg:'stage',rank:3}];
 }
-export function runStage(run){return run?.stage||[...stages,...ENDLESS,...FESTIVALS].find(x=>x.id===run?.stageId);}
+export function runStage(run){return run?.stage||[...stages,...ENDLESS,...FESTIVALS,...TOURS].find(x=>x.id===run?.stageId);}
 export function unitStages(cat){
  const groups=new Map();for(const c of cat.chars)if(!groups.has(c.unitId))groups.set(c.unitId,c);
  return [...groups.values()].flatMap(c=>[1,2,3].map(t=>({id:'unit:'+c.unitId+':'+t,unitId:c.unitId,series:c.series,tier:t,name:c.unitName+' 杯 '+['','BRONZE','SILVER','GOLD'][t],level:[0,20,50,80][t],nodes:t+2,bg:'stage',rank:[0,3,8,14][t],required:t===3?3:2})));
 }
-export function stageUnlocked(s,st,cat){if(st.rank>rank(s))return false;if(isEndless(st)&&s.party.length!==5)return false;if(st.festival)return !festivalReason(s,st,cat);if(!st.unitId)return true;if(!cat)return false;if(st.tier>1&&!s.record.unitClears?.['unit:'+st.unitId+':'+(st.tier-1)])return false;return s.party.filter(id=>cat.characters[id]?.unitId===st.unitId).length>=st.required}
-export function stageReason(s,st,cat){if(st.rank>rank(s))return '事務所ランク '+st.rank+' 必要';if(isEndless(st)&&s.party.length!==5)return '5人編成で挑戦';if(st.festival)return festivalReason(s,st,cat);if(st.unitId&&st.tier>1&&!s.record.unitClears?.['unit:'+st.unitId+':'+(st.tier-1)])return '前の杯を制覇';if(st.unitId&&s.party.filter(id=>cat.characters[id]?.unitId===st.unitId).length<st.required)return '同所属 '+st.required+'人以上を編成';return null}
-export function stageCleared(s,st){return st.festival?s.record.festivalClears?.[st.id]:st.unitId?s.record.unitClears?.[st.id]:st.event?s.record.eventClears?.[st.id]:s.record.clears[st.id]}
+export function stageUnlocked(s,st,cat){if(st.rank>rank(s))return false;if(isEndless(st)&&s.party.length!==5)return false;if(st.tour)return !tourReason(s,st);if(st.festival)return !festivalReason(s,st,cat);if(!st.unitId)return true;if(!cat)return false;if(st.tier>1&&!s.record.unitClears?.['unit:'+st.unitId+':'+(st.tier-1)])return false;return s.party.filter(id=>cat.characters[id]?.unitId===st.unitId).length>=st.required}
+export function stageReason(s,st,cat){if(st.rank>rank(s))return '事務所ランク '+st.rank+' 必要';if(isEndless(st)&&s.party.length!==5)return '5人編成で挑戦';if(st.tour)return tourReason(s,st);if(st.festival)return festivalReason(s,st,cat);if(st.unitId&&st.tier>1&&!s.record.unitClears?.['unit:'+st.unitId+':'+(st.tier-1)])return '前の杯を制覇';if(st.unitId&&s.party.filter(id=>cat.characters[id]?.unitId===st.unitId).length<st.required)return '同所属 '+st.required+'人以上を編成';return null}
+export function stageCleared(s,st){return st.tour?s.record.tourClears?.[st.id]:st.festival?s.record.festivalClears?.[st.id]:st.unitId?s.record.unitClears?.[st.id]:st.event?s.record.eventClears?.[st.id]:s.record.clears[st.id]}
 
 function cpuTeam(cat,st,depth,count=5,rng=Math.random){
  const groups=Object.values(cat.chars.reduce((a,c)=>{(a[c.unitId]??=[]).push(c);return a},{}));
@@ -141,6 +151,11 @@ function cpuTeam(cat,st,depth,count=5,rng=Math.random){
 export function beginRun(s,cat,id){
  const st=[...stages,...ENDLESS.slice(0,2),...FESTIVALS,...eventStages(s),...unitStages(cat)].find(x=>x.id===id);if(!st||!stageUnlocked(s,st,cat)||s.run||s.battle||!teamFor(s,cat).length)throw Error('遠征を開始できません');
  s.run={stageId:id,stage:{...st},depth:0,choiceSeed:Date.now(),xp:0,money:0,cleared:0,boost:0,party:[...s.party],condition:{},pending:false,relics:{},reward:null};
+}
+export function beginTour(s,cat,id,slots){
+ const st=TOURS.find(x=>x.id===id);if(!st||!stageUnlocked(s,st,cat)||s.run||s.battle)throw Error('ツアーを開始できません');
+ const teams=tourTeams(s,cat,st,slots);
+ s.run={stageId:id,stage:{...st},depth:0,choiceSeed:Date.now(),xp:0,money:0,cleared:0,boost:0,party:[...teams[0]],tourTeams:teams,condition:{},pending:false,relics:{},reward:null};
 }
 // Run-only coaching cards: never affect permanent XP, currencies or collection.
 export const RELICS=[
@@ -168,6 +183,7 @@ export function selectRelic(s,id){
 export function relicText(x){return x.stat?({vocal:'歌唱',dance:'ダンス',charm:'魅力',technique:'技術',mental:'精神',stamina:'体力'}[x.stat])+' +'+x.value:x.id==='gauge'?'ライブ開始ゲージ +'+x.value:'勝利時のコンディション回復 +'+x.value+'%'}
 export function optionsFor(run){
  if(run.reward?.length)return [];const r=run.depth,st=runStage(run);
+ if(st?.tour)return [['live',r===st.nodes-1?'ツアー最終公演':'ツアー公演']];
  if(st?.festival)return [['live',r===st.nodes-1?'決勝ライブ':'課題ライブ']];
  if(isEndless(st)&&isBoss(run))return [['boss','ボスライブ']];
  if(isEndless(st)&&run.endlessSupportUsed)return [['live','ライブ']];
@@ -187,12 +203,14 @@ export function selectNode(s,cat,type,rng=Math.random){
  const endless=isEndless(st),growth=endless?enemyGrowth(st,(run.cleared||0)+(type==='elite'?3:0),type==='boss'):null;
  const players=teamFor(s,cat,run.party).map(p=>{const gear={...p.gear};for(const x of RELICS)if(x.stat)gear[x.stat]=(gear[x.stat]||0)+x.value*relicCount(run,x.id);return {...p,gear}}),cpus=st.festival?festivalRivals(st,cat,run.depth):cpuTeam(cat,st,run.depth+(type==='elite'?2:0),Math.min(5,endless?5:st.rank===1?3:players.length),rng);
  if(growth)for(const p of cpus){p.level=growth.level;p.songLv=growth.songLv;p.gear=Object.fromEntries(['vocal','dance','charm','technique','mental','stamina'].map(k=>[k,growth.pressure]));}
+ if(st.tour)for(const p of cpus){p.level=Math.min(100,st.level+run.depth*2);p.songLv=Math.min(20,Math.floor(st.level/8)+run.depth);p.gear={vocal:st.tier*3,dance:st.tier*3,charm:st.tier*3,technique:st.tier*3,mental:st.tier*3,stamina:st.tier*3};}
  if(st.festival&&st.boost!=='gauge')for(const p of [...players,...cpus])p.gear={...p.gear,[st.boost]:(p.gear?.[st.boost]||0)+12};
  s.battle=createBattle(cat,[players,cpus],Math.floor(rng()*4294967296));
  if(st.festival&&st.boost==='gauge')for(const p of s.battle.teams.flat())p.gauge=Math.max(p.gauge,25);
+ if(st.tour)for(const p of s.battle.teams[1])p.hp=Math.round(p.maxHp*(run.depth===st.nodes-1?.95:.88));
  if(st.festival)for(const p of s.battle.teams[1])p.hp=Math.round(p.maxHp*(run.depth===st.nodes-1?.90:.80));
  if(growth){for(const p of s.battle.teams[1])p.hp=Math.round(p.maxHp*growth.hp);}
- if(!st.unitId&&!st.event&&!st.festival&&!endless&&type!=='elite'){const final=st.nodes&&run.depth===st.nodes-1;for(const p of s.battle.teams[1])p.hp=Math.round(p.maxHp*(final?.91:.79));}
+ if(!st.unitId&&!st.event&&!st.festival&&!st.tour&&!endless&&type!=='elite'){const final=st.nodes&&run.depth===st.nodes-1;for(const p of s.battle.teams[1])p.hp=Math.round(p.maxHp*(final?.91:.79));}
  for(const p of s.battle.teams[0]){p.gauge=clamp(p.gauge+run.boost*5+relicCount(run,'gauge')*6,0,100);p.nextPower+=run.boost*.04;p.runBoost=run.boost;if(p===s.battle.teams[0][0])p.stageFlags.runBoost=1;p.hp=Math.max(1,Math.round(p.maxHp*(run.condition[p.id]??1)));}
  run.pending=true;return{type:'battle'};
 }
@@ -211,13 +229,13 @@ export function settleBattle(s,cat,now=Date.now()){
  const oldFans=Object.values(s.activity?.fans||{}).reduce((n,v)=>n+v,0);awardFans(s,r.party,b.teams[0].slice(0,Math.min(b.teams[0].length,b.index[0]+1)).map(x=>x.id),win,st.level);activityTick(s,'fans',Object.values(s.activity.fans).reduce((n,v)=>n+v,0)-oldFans,now);activityTick(s,'live',1,now);if(win)activityTick(s,'win',1,now);
  const xp=Math.round((380+st.level*12+Math.min(r.depth,30)*30)*(win?1:.25)),money=Math.round((250+st.level*8)*(win?1:.2));
  grantXp(s,r.party,xp);s.money+=money;r.xp+=xp;r.money+=money;
- let jewels=0,endlessRewards=[],festivalBonus=null;if(win){s.bonds??={};for(let i=0;i<r.party.length;i++)for(let j=i+1;j<r.party.length;j++){const k=bondKey(r.party[i],r.party[j]);s.bonds[k]=Math.min(75,(s.bonds[k]||0)+1)}for(const p of b.teams[0])r.condition[p.id]=Math.min(1,Math.max(st.festival?.92:.78,p.hp/p.maxHp+.45+relicCount(r,'rest')*.04));s.record.wins++;jewels=dailyReward(s,now);r.depth++;r.cleared++;r.endlessSupportUsed=false;if(endless){endlessRewards=recordEndless(s,st,r.cleared,now);jewels+=endlessRewards.reduce((n,x)=>n+x.jewels,0);}if(!endless)s.record.peak=Math.max(s.record.peak,r.depth*(st.rank===21?1:0));}
+ let jewels=0,endlessRewards=[],festivalBonus=null,tourBonus=null;if(win){s.bonds??={};for(let i=0;i<r.party.length;i++)for(let j=i+1;j<r.party.length;j++){const k=bondKey(r.party[i],r.party[j]);s.bonds[k]=Math.min(75,(s.bonds[k]||0)+1)}for(const p of b.teams[0])r.condition[p.id]=Math.min(1,Math.max(st.festival?.92:.78,p.hp/p.maxHp+.45+relicCount(r,'rest')*.04));s.record.wins++;jewels=dailyReward(s,now);r.depth++;r.cleared++;r.endlessSupportUsed=false;if(endless){endlessRewards=recordEndless(s,st,r.cleared,now);jewels+=endlessRewards.reduce((n,x)=>n+x.jewels,0);}if(!endless&&!st.tour)s.record.peak=Math.max(s.record.peak,r.depth*(st.rank===21?1:0));}
  else s.record.losses++;
  s.battle=null;r.pending=false;
  let ended=!win||!!(st.nodes&&r.depth>=st.nodes);
- if(ended&&win){activityTick(s,'clear',1,now);if(st.unitId)activityTick(s,'unit',1,now);const records=st.festival?(s.record.festivalClears??={}):st.unitId?(s.record.unitClears??={}):st.event?(s.record.eventClears??={}):s.record.clears;const first=!records[st.id];records[st.id]=(records[st.id]||0)+1;if(first&&st.festival){festivalBonus=festivalReward(st);s.jewels+=festivalBonus.jewels;jewels+=festivalBonus.jewels;s.medals+=festivalBonus.medals;s.styleTickets+=festivalBonus.styleTickets;}else if(first){const bonus=st.unitId?30*st.tier:st.event?(st.event==='monthly'?60:0):90;s.jewels+=bonus;jewels+=bonus;s.medals+=st.unitId?3*st.tier:st.event==='monthly'?15:st.event==='weekly'?8:st.event==='daily'?3:5}}
- if(win&&!ended){r.relics??={};r.reward=rollRelics(r);}
- const result={win,xp,money,jewels,ended,depth:r.depth,stage:st.name,endlessRewards,festivalBonus,endlessWins:endless?r.cleared:null};if(ended)s.run=null;return result;
+ if(ended&&win){activityTick(s,'clear',1,now);if(st.unitId)activityTick(s,'unit',1,now);const records=st.tour?(s.record.tourClears??={}):st.festival?(s.record.festivalClears??={}):st.unitId?(s.record.unitClears??={}):st.event?(s.record.eventClears??={}):s.record.clears;const first=!records[st.id];records[st.id]=(records[st.id]||0)+1;if(first&&st.tour){tourBonus=tourReward(st);s.jewels+=tourBonus.jewels;jewels+=tourBonus.jewels;s.medals+=tourBonus.medals;s.styleTickets+=tourBonus.styleTickets;}else if(first&&st.festival){festivalBonus=festivalReward(st);s.jewels+=festivalBonus.jewels;jewels+=festivalBonus.jewels;s.medals+=festivalBonus.medals;s.styleTickets+=festivalBonus.styleTickets;}else if(first){const bonus=st.unitId?30*st.tier:st.event?(st.event==='monthly'?60:0):90;s.jewels+=bonus;jewels+=bonus;s.medals+=st.unitId?3*st.tier:st.event==='monthly'?15:st.event==='weekly'?8:st.event==='daily'?3:5}}
+ if(win&&!ended){if(st.tour)r.party=[...r.tourTeams[r.depth]];r.relics??={};r.reward=rollRelics(r);}
+ const result={win,xp,money,jewels,ended,depth:r.depth,stage:st.name,endlessRewards,festivalBonus,tourBonus,endlessWins:endless?r.cleared:null};if(ended)s.run=null;return result;
 }
 export function endRun(s){if(s.battle)throw Error('ライブ中です');s.run=null;}
 export function finishRouteIfNeeded(s){

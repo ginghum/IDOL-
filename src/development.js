@@ -17,7 +17,7 @@ export function claimIdolGoal(s,id,key,levelAt){
 export const LESSON_DURATION=8*60*60*1000,LESSON_PRICE=400;
 export function lessonSlots(s){return s.levels.office>=7?2:s.levels.office>=3?1:0}
 export function lessonEligible(s,id,levelAt){
- const a=s.idols[id];if(!a||s.party.includes(id)||s.run?.party?.includes(id))return false;
+ const a=s.idols[id];if(!a||s.party.includes(id)||s.run?.party?.includes(id)||s.run?.tourTeams?.flat().includes(id))return false;
  const highest=Math.max(1,...Object.values(s.idols).map(x=>levelAt(x.xp)));
  return levelAt(a.xp)<Math.max(15,highest-10)&&levelAt(a.xp)<100;
 }
