@@ -15,11 +15,20 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  const snap=await page.evaluate(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')));
  if(Object.keys(snap.idols).length!==5||snap.record.wins+snap.record.losses!==1)throw Error('Save round-trip mismatch');
  if(snap.run)await page.locator('[data-act=run-end]').click();
+ await page.locator('nav [data-value=home]').click();await page.locator('.quick-grid [data-value=activity]').click();
+ await page.waitForSelector('.mission-card');await page.screenshot({path:'ui-activity.png'});
+ await page.locator('[data-act=claim-mission]').first().click();await page.waitForFunction(()=>Object.keys(JSON.parse(localStorage.getItem('idol-infinity-save-v1')).activity.claims).length>0);
+ await page.locator('nav [data-value=home]').click();await page.locator('.quick-grid [data-value=dex]').click();await page.waitForSelector('.dex-grid');await page.locator('[data-act=dex-detail]').first().click();await page.waitForSelector('.dex-modal');await page.locator('[data-act=close-modal]').click();await page.screenshot({path:'ui-dex.png'});
+ await page.locator('nav [data-value=live]').click();await page.locator('[data-act=stage-mode][data-value=unit]').first().click();await page.waitForSelector('[data-act=run][data-value^="unit:"]');await page.screenshot({path:'ui-unit.png'});
+ 
  await page.locator('nav [data-value=scout]').click();await page.locator('[data-act=draw][data-value="song:1"]').click();await page.waitForSelector('.draw-results');await page.locator('[data-act=close-modal]').click();await page.locator('nav [data-value=idols]').click();await page.screenshot({path:'ui-idols.png'});
  await page.setViewportSize({width:390,height:844});await page.locator('nav [data-value=home]').click();await page.screenshot({path:'ui-mobile.png'});
  const metrics=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,height:innerHeight,scrollHeight:document.documentElement.scrollHeight}));
  if(metrics.scrollWidth>metrics.width||metrics.scrollHeight>metrics.height)throw Error('viewport overflow '+JSON.stringify(metrics));
  await page.locator('nav [data-value=idols]').click();await page.screenshot({path:'ui-mobile-idols.png'});
+ await page.locator('nav [data-value=home]').click();await page.locator('.quick-grid [data-value=activity]').click();await page.screenshot({path:'ui-mobile-activity.png'});
+ await page.locator('nav [data-value=home]').click();await page.locator('.quick-grid [data-value=dex]').click();await page.screenshot({path:'ui-mobile-dex.png'});
+ const mobile=await page.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth,h:innerHeight,sh:document.documentElement.scrollHeight}));if(mobile.sw>mobile.w||mobile.sh>mobile.h)throw Error('Mobile overflow '+JSON.stringify(mobile));
  console.log(JSON.stringify({errors:errs,metrics,saves:5,battleWins:snap.record.wins,battleLosses:snap.record.losses}));if(errs.length)throw Error(errs.join('\n'));
  await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

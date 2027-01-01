@@ -50,8 +50,25 @@ test('save migration preserves unknown entries, IDs, assets and current route; r
 
 test('v1 migration and v2 equipment, periodic events and bond state',()=>{
  const s=P.freshSave();P.startGame(s,cat,'jodol:kayo',gen(5));s.schemaVersion=1;s.catalogVersion='0.1';delete s.accessories;delete s.bonds;delete s.record.eventClears;
- const m=P.migrateSave(s);assert.equal(m.schemaVersion,2);assert.deepEqual(m.party,s.party);assert.deepEqual(m.idols,s.idols);assert.equal(m.money,s.money);
+ const m=P.migrateSave(s);assert.equal(m.schemaVersion,3);assert.deepEqual(m.party,s.party);assert.deepEqual(m.idols,s.idols);assert.equal(m.money,s.money);
  m.money=10000;P.buyAccessory(m,'microphone');P.equipAccessory(m,m.party[0],'microphone');assert.equal(P.teamFor(m,cat)[0].gear.vocal,8);assert.throws(()=>P.equipAccessory(m,m.party[1],'microphone'));P.equipAccessory(m,m.party[0],null);P.equipAccessory(m,m.party[1],'microphone');
  const ev=P.eventStages(m);assert.equal(ev.length,3);P.beginRun(m,cat,ev[0].id);assert.equal(P.runStage(m.run).id,ev[0].id);P.selectNode(m,cat,'live',gen(10));m.battle.winner=0;P.settleBattle(m,cat);assert.equal(m.bonds[P.bondKey(m.party[0],m.party[1])],1);
  const opt=P.optionsFor(m.run);assert.deepEqual(P.optionsFor(P.migrateSave(m).run),opt);
+});
+
+test('72 unit cups: roster gate, tier gate, CPU opponents and first-clear reward',()=>{
+ const s=P.freshSave();P.startGame(s,cat,'jodol:kayo',gen(11));
+ const units=P.unitStages(cat);assert.equal(units.length,72);assert.equal(new Set(units.map(x=>x.id)).size,72);
+ assert.ok(units.every(x=>cat.chars.filter(c=>c.unitId===x.unitId).length>=x.required));
+ const bronze=units[0],silver=units[1];assert.equal(P.stageUnlocked(s,bronze,cat),false);
+ for(const st of P.stages.slice(0,15))s.record.clears[st.id]=1;
+ const ids=cat.chars.filter(c=>c.unitId===bronze.unitId).map(x=>x.id);
+ for(const id of ids)if(!s.idols[id])P.addIdol(s,cat,id);
+ P.setParty(s,cat,ids);
+ assert.equal(P.stageUnlocked(s,bronze,cat),true);assert.equal(P.stageUnlocked(s,silver,cat),false);
+ for(let i=0;i<2;i++){
+  P.beginRun(s,cat,bronze.id);while(s.run){P.selectNode(s,cat,'live',gen(i+10));assert.ok(s.battle.teams[1].filter(x=>x.unit===bronze.unitId).length>=2);s.battle.winner=0;P.settleBattle(s,cat);}
+  assert.equal(s.record.unitClears[bronze.id],i+1);assert.equal(s.medals,3);
+ }
+ assert.equal(P.stageUnlocked(s,silver,cat),true);
 });
