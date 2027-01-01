@@ -2,14 +2,15 @@ import {clamp,createBattle,simulate} from './battle.js';
 import {emptyActivity,activityTick,awardFans} from './activity.js';
 import {ENDLESS,isEndless,endlessTier,isBoss,enemyGrowth,recordEndless} from './endgame.js';
 import {emptyCostumes} from './costumes.js';
+import {emptyFanclub} from './fanclub.js';
 import {FESTIVALS,festivalReason,festivalRivals,festivalReward} from './festivals.js';
-export const SAVE_VERSION=6,MAX_LEVEL=100,MAX_SONG_LEVEL=20;
+export const SAVE_VERSION=7,MAX_LEVEL=100,MAX_SONG_LEVEL=20;
 export const XP_CAP=1200000,SCOUT_PRICE=300,SONG_PRICE=180,TRAIN_PRICE=450,TRAIN_XP=240;
 export const xpAt=l=>Math.round(XP_CAP*Math.pow((clamp(l,1,100)-1)/99,2.4));
 export function levelAt(xp){let lo=1,hi=100;while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(xpAt(mid)<=xp)lo=mid;else hi=mid-1}return lo;}
 const dateKey=now=>new Date(now+9*3600000).toISOString().slice(0,10);
 const unique=(arr)=>[...new Set(arr)];
-export function freshSave(now=Date.now()){return {schemaVersion:SAVE_VERSION,catalogVersion:'0.7',id:globalThis.crypto?.randomUUID?.()||'save-'+now,createdAt:now,updatedAt:now,started:false,money:1000,jewels:180,medals:0,universal:0,styleTickets:0,costumes:emptyCostumes(),development:{claims:{},lessons:{}},idols:{},songs:{},accessories:{},bonds:{},activity:emptyActivity(),party:[],presets:{},favorite:null,levels:{studio:1,office:1},record:{wins:0,losses:0,clears:{},eventClears:{},unitClears:{},festivalClears:{},peak:0,endlessBest:{},endlessRewards:{},endlessMonthly:{},draws:0,songDraws:0},daily:{date:dateKey(now),rewardedWins:0},offline:null,run:null,battle:null,settings:{speed:1,auto:false}}}
+export function freshSave(now=Date.now()){return {schemaVersion:SAVE_VERSION,catalogVersion:'0.8',id:globalThis.crypto?.randomUUID?.()||'save-'+now,createdAt:now,updatedAt:now,started:false,money:1000,jewels:180,medals:0,universal:0,styleTickets:0,costumes:emptyCostumes(),development:{claims:{},lessons:{}},idols:{},songs:{},accessories:{},bonds:{},activity:emptyActivity(),fanclub:emptyFanclub(),party:[],presets:{},favorite:null,levels:{studio:1,office:1},record:{wins:0,losses:0,clears:{},eventClears:{},unitClears:{},festivalClears:{},peak:0,endlessBest:{},endlessRewards:{},endlessMonthly:{},draws:0,songDraws:0},daily:{date:dateKey(now),rewardedWins:0},offline:null,run:null,battle:null,settings:{speed:1,auto:false}}}
 export function validateSave(x){
  if(!x||typeof x!=='object'||!Number.isInteger(x.schemaVersion)||x.schemaVersion<1||x.schemaVersion>SAVE_VERSION)throw Error('セーブ形式またはバージョンが不明です');
  if(x.schemaVersion>=5&&(!Number.isFinite(x.styleTickets)||x.styleTickets<0))throw Error('衣装チケットが不正です');
@@ -26,6 +27,7 @@ export function migrateSave(x){
  if(next.schemaVersion===3){next.presets??={};next.schemaVersion=4;next.catalogVersion='0.5';}
  if(next.schemaVersion===4){next.styleTickets??=0;next.costumes??=emptyCostumes();next.development??={claims:{},lessons:{}};next.record.endlessBest??={};next.record.endlessRewards??={};next.record.endlessMonthly??={};next.schemaVersion=5;next.catalogVersion='0.6';}
  if(next.schemaVersion===5){next.record.festivalClears??={};next.schemaVersion=6;next.catalogVersion='0.7';}
+ if(next.schemaVersion===6){next.fanclub??=emptyFanclub();next.schemaVersion=7;next.catalogVersion='0.8';}
  return next;
 }
 const pick=(a,rng)=>a[Math.min(a.length-1,Math.floor(rng()*a.length))];
