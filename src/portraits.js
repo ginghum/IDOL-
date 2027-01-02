@@ -61,7 +61,7 @@ export function maskDarkBackground(data,w,h){
  }
  return true;
 }
-const results=new Map();
+const results=new Map(),hydrated=new WeakSet();
 function loadImage(url,cors=true){return new Promise((resolve,reject)=>{const img=new Image();if(cors)img.crossOrigin='anonymous';img.onload=()=>resolve(img);img.onerror=reject;img.src=url;});}
 async function rendered(url){
  try{
@@ -77,11 +77,12 @@ async function rendered(url){
 }
 export function hydratePortraits(root){
  for(const node of root.querySelectorAll('img[data-portrait]')){
-  const url=node.dataset.portrait;if(!url)continue;
+  const url=node.dataset.portrait;if(!url||hydrated.has(node))continue;
+  hydrated.add(node);
   if(!results.has(url)){
-   const promise=rendered(url).then(src=>{if(src===url)results.delete(url);else results.set(url,src);return src;});results.set(url,promise);
+   const promise=rendered(url).then(src=>{results.set(url,src);return src;});results.set(url,promise);
   }
-  const show=src=>{if(!node.isConnected)return;node.onload=()=>{node.hidden=false;node.closest('.portrait')?.classList.add('portrait-ready');};node.onerror=()=>{node.hidden=true;node.closest('.portrait')?.classList.remove('portrait-ready');};node.src=src;};
+  const show=src=>{if(!node.isConnected)return;node.onload=()=>{delete node.dataset.portraitFailed;node.hidden=false;node.closest('.portrait')?.classList.add('portrait-ready');};node.onerror=()=>{node.dataset.portraitFailed='1';node.hidden=true;node.closest('.portrait')?.classList.remove('portrait-ready');if(src===url)results.delete(url);};node.src=src;};
   const cached=results.get(url);if(typeof cached==='string')show(cached);else cached.then(show);
  }
 }
