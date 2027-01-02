@@ -14,7 +14,7 @@ export function activityTick(s,kind,count=1,now=Date.now()){
 }
 export function awardFans(s,participants,appeared,win,stageLevel){
  s.activity??=emptyActivity();const active=new Set(appeared),bonus=win?1:.25;
- for(const id of new Set(participants)){const gained=Math.round((20+stageLevel*3)*(active.has(id)?1:.25)*bonus);s.activity.fans[id]=(s.activity.fans[id]||0)+gained;}
+ for(const id of new Set(participants)){const gained=Math.round((20+stageLevel*3)*(active.has(id)?1:.25)*bonus*(1+.04*((s.levels?.lounge??1)-1)));s.activity.fans[id]=(s.activity.fans[id]||0)+gained;}
 }
 export const fanRank=n=>n>=100000?'国民的アイドル':n>=30000?'トップアイドル':n>=10000?'人気アイドル':n>=2500?'注目株':n>=500?'期待の新人':'新人';
 const task=(id,scope,name,goal,value,reward)=>({id,scope,name,goal,value:Math.max(0,Math.min(goal,value||0)),reward});

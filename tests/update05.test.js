@@ -9,7 +9,7 @@ const cat=catalogFrom(read('design/roster-jodol.json'),read('design/roster-dando
 const seeded=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
 test('v3 save migration retains active version-1 battle and existing roster, presets are independent',()=>{
  const s=P.freshSave();P.startGame(s,cat,'jodol:kayo',seeded(10));P.beginRun(s,cat,'rookie');P.selectNode(s,cat,'live',seeded(20));s.battle.version=1;s.schemaVersion=3;delete s.presets;
- const before=structuredClone(s);const m=P.migrateSave(s);assert.equal(m.schemaVersion,11);assert.deepEqual(m.idols,before.idols);assert.deepEqual(m.songs,before.songs);assert.deepEqual(m.battle,before.battle);assert.deepEqual(m.run,before.run);
+ const before=structuredClone(s);const m=P.migrateSave(s);assert.equal(m.schemaVersion,12);assert.deepEqual(m.idols,before.idols);assert.deepEqual(m.songs,before.songs);assert.deepEqual(m.battle,before.battle);assert.deepEqual(m.run,before.run);
  while(m.battle.winner===null)step(m.battle,cat,chooseCPU(m.battle,cat));P.settleBattle(m,cat);if(m.run)P.endRun(m);
  const orig=[...m.party];P.savePreset(m,cat,1);P.setParty(m,cat,[...orig].reverse());P.loadPreset(m,cat,1);assert.deepEqual(m.party,orig);assert.throws(()=>P.loadPreset(m,cat,2));assert.throws(()=>P.savePreset(m,cat,7));assert.deepEqual(P.migrateSave(m).presets,m.presets);
 });

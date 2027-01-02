@@ -28,7 +28,7 @@ test('two complete replay routes automatically choose bonuses, fight, grant rewa
   }
  }
  assert.equal(count,6);assert.equal(relics,4);assert.equal(s.record.clears.rookie,3);assert.equal(s.record.wins,6);
- assert.equal(s.money,money+6*258);assert.equal(s.jewels,jewels+120);assert.ok(guideSteps(s).find(x=>x.id==='idle').done);
+ assert.equal(s.money,money+6*258);assert.equal(s.jewels,jewels+120+2*P.FINAL_CLEAR_JEWELS);assert.ok(guideSteps(s).find(x=>x.id==='idle').done);
  assert.equal(P.migrateSave(s).record.clears.rookie,3);
 });
 test('loss ends a replay without giving clear progress; first clear does not count as repeat',()=>{
