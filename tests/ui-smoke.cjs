@@ -48,7 +48,7 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  const mobile=await page.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth,h:innerHeight,sh:document.documentElement.scrollHeight}));if(mobile.sw>mobile.w||mobile.sh>mobile.h)throw Error('Mobile overflow '+JSON.stringify(mobile));
  await page.locator('nav [data-value=home]').click();await page.locator('[data-act=guide-menu]').click();if(await page.locator('.guide-step').count()!==5)throw Error('Guide incomplete');await page.locator('[data-act=help-menu]').click();await page.waitForSelector('.help-pages');await page.locator('[data-act=guide-menu]').last().click();await page.locator('[data-act=close-modal]').click();
  await page.locator('nav [data-value=idols]').click();await page.locator('[data-act=detail-tab][data-value=gear]').click();await page.waitForSelector('#equipment');await page.locator('[data-act=detail-tab][data-value=stats]').click();await page.waitForSelector('.stat-bars');await page.screenshot({path:'ui-mobile-idol-stats.png'});
- await page.locator('nav [data-value=settings]').click();const download=page.waitForEvent('download');await page.locator('[data-act=export-previous]').click();const file=await download;const backup=JSON.parse(fs.readFileSync(await file.path(),'utf8'));if(backup.schemaVersion!==12||!backup.idols)throw Error('Previous save export invalid');
+ await page.locator('nav [data-value=settings]').click();const download=page.waitForEvent('download');await page.locator('[data-act=export-previous]').click();const file=await download;const backup=JSON.parse(fs.readFileSync(await file.path(),'utf8'));if(backup.schemaVersion!==(await import('../src/progression.js')).SAVE_VERSION||!backup.idols)throw Error('Previous save export invalid');
  // Precached application and save must open with the network off.
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await page.waitForSelector('.app-shell');await page.waitForFunction(()=>!!navigator.serviceWorker.controller);await context.setOffline(true);await page.reload();await page.waitForSelector('.app-shell');await context.setOffline(false);
  // Free live is isolated from career data and supports both human turns.
@@ -91,7 +91,7 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  const read=p=>JSON.parse(fs.readFileSync(path.join(__dirname,'..',p),'utf8'));
  const cat=catalogFrom(read('design/roster-jodol.json'),read('design/roster-dandol.json'),read('assets/faces.json'));
  const seed=P.freshSave();P.startGame(seed,cat,'jodol:kayo');for(const a of Object.values(seed.idols))a.xp=P.XP_CAP;
- seed.record.clears.rookie=1;seed.money=100000000;seed.jewels=1000000;
+ seed.record.clears.rookie=1;seed.money=100000000;seed.jewels=1000000;seed.universal=200;seed.idols["jodol:kayo"].talent=2;
  const replayCtx=await browser.newContext({viewport:{width:390,height:844}});await replayCtx.route('https://ginghum.github.io/IDOL/**',route=>route.abort());
  await replayCtx.addInitScript(data=>{if(!localStorage.getItem('idol-infinity-save-v1'))localStorage.setItem('idol-infinity-save-v1',JSON.stringify(data))},seed);
  const replay=await replayCtx.newPage();replay.on('pageerror',e=>errs.push(e.message));await replay.goto('http://127.0.0.1:8765/');await replay.waitForSelector('.app-shell');
@@ -105,6 +105,17 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
   });
   if(!fits)throw Error('Home panels overlap '+JSON.stringify(size));
  }
+ // Talent III unlocks the actual upgraded effect and the comparison is readable on mobile.
+ await replay.locator('nav [data-value=idols]').click();
+ await replay.locator('.roster-item[data-value="jodol:kayo"]').click();
+ await replay.locator('[data-act=detail-tab][data-value=growth]').click();
+ await replay.locator('[data-act=awaken]').click();
+ await replay.waitForFunction(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')).idols['jodol:kayo'].talent===3);
+ await replay.locator('[data-act=awakening-preview]').click();
+ const highlighted=await replay.locator('.awakening-table .active-tier').allTextContents();
+ if(highlighted.join(',')!=='30%,15')throw Error('Talent III comparison incorrect '+JSON.stringify(highlighted));
+ await replay.screenshot({path:'ui-awakening.png'});
+ await replay.locator('[data-act=close-modal]').click();
  await replay.locator('nav [data-value=scout]').click();
  for(const size of [{width:390,height:844},{width:320,height:568},{width:740,height:360},{width:1280,height:720}]){
   await replay.setViewportSize(size);

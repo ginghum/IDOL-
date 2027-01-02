@@ -6,28 +6,29 @@ import {emptyFanclub} from './fanclub.js';
 import {TOURS,tourReason,tourTeams,tourReward} from './tour.js';
 import {FESTIVALS,festivalReason,festivalRivals,festivalReward} from './festivals.js';
 import {FACILITIES,initialFacilities,facilityLevel,facilitySteps,facilityCost,accessoryCost} from './facilities.js';
-export const SAVE_VERSION=13,MAX_LEVEL=100,MAX_SONG_LEVEL=20;
-export const XP_CAP=3600000,SCOUT_PRICE=300,SONG_PRICE=180,TRAIN_PRICE=450,TRAIN_XP=192;
+export const SAVE_VERSION=14,MAX_LEVEL=100,MAX_SONG_LEVEL=20;
+export const XP_CAP=7200000,SCOUT_PRICE=300,SONG_PRICE=180,TRAIN_PRICE=450,TRAIN_XP=192;
 // Preserve the old early-game curve through Lv.10; progressively widen the
 // later thresholds to triple the total EXP required at Lv.100.
 const LEGACY_XP_CAP=1200000;
 const legacyXpAt=l=>Math.round(LEGACY_XP_CAP*Math.pow((clamp(l,1,MAX_LEVEL)-1)/99,2.4));
-export const xpAt=l=>{
+const progressiveXpAt=l=>{
  const lv=clamp(l,1,MAX_LEVEL),t=(lv-1)/99,late=Math.max(0,(lv-10)/90);
  return Math.round(LEGACY_XP_CAP*Math.pow(t,2.4)*(1+2*late*late));
 };
+export const xpAt=l=>2*progressiveXpAt(l);
 function levelAtWith(xp,threshold){let lo=1,hi=MAX_LEVEL;while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(threshold(mid)<=xp)lo=mid;else hi=mid-1}return lo;}
 export const levelAt=xp=>levelAtWith(xp,xpAt);
 // Interpolate between the old and new thresholds, retaining the earned level
 // and the fraction of progress toward the next one (within one EXP of rounding).
 function migrateIdolXp(xp){
- const lv=levelAtWith(xp,legacyXpAt);if(lv===MAX_LEVEL)return XP_CAP;
- const old=legacyXpAt(lv),oldNext=legacyXpAt(lv+1),next=xpAt(lv),nextLevel=xpAt(lv+1);
+ const lv=levelAtWith(xp,legacyXpAt);if(lv===MAX_LEVEL)return progressiveXpAt(MAX_LEVEL);
+ const old=legacyXpAt(lv),oldNext=legacyXpAt(lv+1),next=progressiveXpAt(lv),nextLevel=progressiveXpAt(lv+1);
  return Math.min(nextLevel-1,next+Math.floor((xp-old)*(nextLevel-next)/(oldNext-old)));
 }
 const dateKey=now=>new Date(now+9*3600000).toISOString().slice(0,10);
 const unique=(arr)=>[...new Set(arr)];
-export function freshSave(now=Date.now()){return {schemaVersion:SAVE_VERSION,catalogVersion:'1.5.3',id:globalThis.crypto?.randomUUID?.()||'save-'+now,createdAt:now,updatedAt:now,started:false,money:1000,jewels:180,medals:0,universal:0,styleTickets:0,costumes:emptyCostumes(),development:{claims:{},lessons:{}},idols:{},songs:{},accessories:{},bonds:{},activity:emptyActivity(),fanclub:emptyFanclub(),scoutHistory:[],guideClaimed:false,party:[],presets:{},favorite:null,levels:initialFacilities(),record:{wins:0,losses:0,clears:{},eventClears:{},unitClears:{},festivalClears:{},tourClears:{},cappedClears:{},peak:0,endlessBest:{},endlessRewards:{},endlessMonthly:{},draws:0,songDraws:0},daily:{date:dateKey(now),rewardedWins:0},offline:null,run:null,battle:null,settings:{speed:1,auto:false}}}
+export function freshSave(now=Date.now()){return {schemaVersion:SAVE_VERSION,catalogVersion:'1.5.4',id:globalThis.crypto?.randomUUID?.()||'save-'+now,createdAt:now,updatedAt:now,started:false,money:1000,jewels:180,medals:0,universal:0,styleTickets:0,costumes:emptyCostumes(),development:{claims:{},lessons:{}},idols:{},songs:{},accessories:{},bonds:{},activity:emptyActivity(),fanclub:emptyFanclub(),scoutHistory:[],guideClaimed:false,party:[],presets:{},favorite:null,levels:initialFacilities(),record:{wins:0,losses:0,clears:{},eventClears:{},unitClears:{},festivalClears:{},tourClears:{},cappedClears:{},peak:0,endlessBest:{},endlessRewards:{},endlessMonthly:{},draws:0,songDraws:0},daily:{date:dateKey(now),rewardedWins:0},offline:null,run:null,battle:null,settings:{speed:1,auto:false}}}
 const objectMap=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const nonnegative=x=>Number.isFinite(x)&&x>=0;
 export function validateSave(x){
@@ -84,6 +85,7 @@ export function migrateSave(x){
  if(next.schemaVersion===9||next.schemaVersion===10){restoreTurnBattle(next.battle);next.schemaVersion=11;next.catalogVersion='1.3';}
  if(next.schemaVersion===11){next.levels={...initialFacilities(),...next.levels};next.record.cappedClears??={};next.schemaVersion=12;next.catalogVersion='1.5';}
  if(next.schemaVersion===12){for(const a of Object.values(next.idols))a.xp=migrateIdolXp(a.xp);next.schemaVersion=13;next.catalogVersion='1.5.3';}
+ if(next.schemaVersion===13){for(const a of Object.values(next.idols))a.xp=Math.min(XP_CAP,a.xp*2);next.schemaVersion=14;next.catalogVersion='1.5.4';}
  validateSave(next);return next;
 }
 const pick=(a,rng)=>a[Math.min(a.length-1,Math.floor(rng()*a.length))];
@@ -333,7 +335,7 @@ export function settleBattle(s,cat,now=Date.now(),autoRepeat=false,rng=Math.rand
  const clearedReplay=!!(st.nodes&&!endless&&stageCleared(s,st));
  const repeat=autoRepeat&&!st.capped&&!st.tour&&clearedReplay;
  const xpBase=Math.round((380+st.level*12+Math.min(r.depth,30)*30)*.8*(1+.02*facilitySteps(s,'rehearsal'))*(win?1:.25)*(repeat?1+.04*(s.levels.office-1):1));
- const xp=clearedReplay?Math.floor(xpBase/2):xpBase,money=Math.round((250+st.level*8)*(1+.03*facilitySteps(s,'publicity'))*(win?1:.2));
+ const xp=xpBase,money=Math.round((250+st.level*8)*(1+.03*facilitySteps(s,'publicity'))*(win?1:.2));
  grantXp(s,r.party,xp);s.money+=money;r.xp+=xp;r.money+=money;
  let jewels=0,endlessRewards=[],festivalBonus=null,tourBonus=null;if(win){s.bonds??={};for(let i=0;i<r.party.length;i++)for(let j=i+1;j<r.party.length;j++){const k=bondKey(r.party[i],r.party[j]);s.bonds[k]=Math.min(75,(s.bonds[k]||0)+1)}for(const p of b.teams[0])r.condition[p.id]=Math.min(1,Math.max(st.festival?.92:.78,p.hp/p.maxHp+.45+.01*facilitySteps(s,'refresh')+relicCount(r,'rest')*.04));s.record.wins++;jewels=dailyReward(s,now);r.depth++;r.cleared++;r.endlessSupportUsed=false;if(endless){endlessRewards=recordEndless(s,st,r.cleared,now);jewels+=endlessRewards.reduce((n,x)=>n+x.jewels,0);}if(!endless&&!st.tour)s.record.peak=Math.max(s.record.peak,r.depth*(st.rank===21?1:0));}
  else s.record.losses++;
@@ -357,7 +359,7 @@ export function startOffline(s,stageId,now=Date.now()){
 export function offlinePreview(s,now=Date.now()){
  if(!s.offline)return null;const st=stages.find(x=>x.id===s.offline.stageId);if(!st)return null;
  const hours=clamp((now-s.offline.start)/3600000,0,24);
- const xp=Math.floor(hours*(110+st.level*2)*.8*.5*(1+.04*(s.levels.office-1))),money=Math.floor(hours*(120+st.level*3));
+ const xp=Math.floor(hours*(110+st.level*2)*.8*(1+.04*(s.levels.office-1))),money=Math.floor(hours*(120+st.level*3));
  return {xp,money,hours,stage:st.name};
 }
 export function claimOffline(s,now=Date.now()){
