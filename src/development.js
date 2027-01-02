@@ -26,7 +26,7 @@ export function startLesson(s,id,slot,levelAt,now=Date.now()){
  if(!lessonEligible(s,id,levelAt))throw Error('編成外の育成対象を選んでください');
  const d=s.development??={claims:{},lessons:{}};d.lessons??={};if(d.lessons[slot]||Object.values(d.lessons).some(x=>x.id===id))throw Error('研修中です');
  if(s.money<LESSON_PRICE)throw Error('マネー不足');s.money-=LESSON_PRICE;
- d.lessons[slot]={id,start:now,duration:LESSON_DURATION,xp:Math.round(900*(1+.05*(s.levels.studio-1)))};
+ d.lessons[slot]={id,start:now,duration:LESSON_DURATION,xp:Math.round(720*(1+.05*(s.levels.studio-1)))};
 }
 export function lessonPreview(s,slot,now=Date.now()){
  const x=s.development?.lessons?.[slot];if(!x)return null;return {...x,remaining:Math.max(0,x.start+x.duration-now),ready:now>=x.start+x.duration};

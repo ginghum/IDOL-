@@ -108,7 +108,12 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  }
  await replay.setViewportSize({width:390,height:844});await replay.locator('[data-value="idol:10"]').click();await replay.locator('[data-act=draw-confirmed]').click();
  const drawn=await replay.locator('.draw-results').evaluate(n=>n.children.length);if(drawn!==10)throw Error('10連 results '+drawn);
+ await replay.locator('[data-act=draw-again]').click();await replay.locator('[data-act=draw-confirmed]').click();await replay.waitForFunction(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')).record.draws===20);if(await replay.locator('.draw-result').count()!==10)throw Error('Repeat 10-pull failed');
  await replay.locator('[data-act=close-modal]').click();await replay.locator('nav [data-value=shop]').click();const gear=replay.locator('.gear-scroll');
+ await replay.locator('[data-act=facility-page][data-value="1"]').click();
+ await replay.locator('[data-act=facility][data-value=workshop]').click();
+ await replay.waitForFunction(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')).levels.workshop===2);
+ await replay.screenshot({path:'ui-expanded-office.png'});
  await gear.evaluate(n=>n.scrollLeft=n.scrollWidth);
  const scrollBefore=await gear.evaluate(n=>n.scrollLeft);if(scrollBefore<20)throw Error('Gear scroll test invalid');
  const lastGear=replay.locator('[data-act=buy-gear]').last();const gearId=await lastGear.getAttribute('data-value');
@@ -120,6 +125,17 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  await replay.locator('[data-act=repeat-stop]').first().click();
  await replay.waitForFunction(()=>!document.querySelector('[data-act=repeat-stop]'));await replay.screenshot({path:'ui-auto-repeat.png'});
  await replayCtx.close();
+ // Separate manual-only tournament, including reload while a battle is in progress.
+ const limitSeed=P.freshSave();P.startGame(limitSeed,cat,'jodol:kayo');limitSeed.idols[limitSeed.party[0]].xp=P.xpAt(80);
+ const limitCtx=await browser.newContext({viewport:{width:390,height:844}});await limitCtx.route('https://ginghum.github.io/IDOL/**',route=>route.abort());
+ await limitCtx.addInitScript(s=>{if(!localStorage.getItem('idol-infinity-save-v1'))localStorage.setItem('idol-infinity-save-v1',JSON.stringify(s))},limitSeed);
+ const limitPage=await limitCtx.newPage();limitPage.on('pageerror',e=>errs.push(e.message));await limitPage.goto('http://127.0.0.1:8765/');await limitPage.waitForSelector('.app-shell');
+ await limitPage.locator('nav [data-value=live]').click();await limitPage.locator('[data-act=stage-mode][data-value=capped]').click();await limitPage.screenshot({path:'ui-limit-cup.png'});await limitPage.locator('[data-act=run][data-value="capped:50"]').click();
+ if(await limitPage.locator('[data-act=auto]').count())throw Error('Limit cup route exposes auto');
+ await limitPage.locator('[data-act=node][data-value=live]').click();await limitPage.waitForFunction(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')).battle?.teams[1].length===5);
+ const lb=await limitPage.evaluate(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')).battle);if(lb.teams[0][0].level!==50||lb.teams[1].some(x=>x.level!==50))throw Error('Limit cup levels');
+ if(await limitPage.locator('[data-act=auto]').count())throw Error('Limit cup battle exposes auto');
+ await limitPage.reload();await limitPage.waitForSelector('.battle-layout');if(await limitPage.locator('[data-act=auto]').count())throw Error('Limit cup auto after reload');await limitPage.screenshot({path:'ui-limit-battle.png'});await limitCtx.close();
  // Force a defeat in a cleared high-level stage, then check actual automatic re-entry.
  const lossSeed=P.freshSave();P.startGame(lossSeed,cat,'jodol:kayo');P.setParty(lossSeed,cat,[lossSeed.party[0]]);
  for(const st of P.stages.slice(0,-1))lossSeed.record.clears[st.id]=1;

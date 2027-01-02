@@ -13,7 +13,7 @@ const seeded=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
 const fresh=()=>{const s=P.freshSave();P.startGame(s,cat,'jodol:kayo',seeded(10));return s};
 test('v4 migration retains the original collection and legacy peak',()=>{
  const s=fresh();s.schemaVersion=4;s.record.peak=27;delete s.styleTickets;delete s.costumes;delete s.development;delete s.record.endlessBest;delete s.record.endlessRewards;delete s.record.endlessMonthly;
- const m=P.migrateSave(s);assert.equal(m.schemaVersion,11);assert.deepEqual(m.idols,s.idols);assert.deepEqual(m.songs,s.songs);assert.equal(m.record.peak,27);assert.equal(m.styleTickets,0);assert.deepEqual(m.costumes,C.emptyCostumes());
+ const m=P.migrateSave(s);assert.equal(m.schemaVersion,12);assert.deepEqual(m.idols,s.idols);assert.deepEqual(m.songs,s.songs);assert.equal(m.record.peak,27);assert.equal(m.styleTickets,0);assert.deepEqual(m.costumes,C.emptyCostumes());
 });
 test('endless requires five, support cannot inflate wins, fifth is boss and rewards once',()=>{
  const s=fresh();for(const st of P.stages.slice(0,4))s.record.clears[st.id]=1;
@@ -29,7 +29,7 @@ test('endless requires five, support cannot inflate wins, fifth is boss and rewa
 test('goals and lessons reward once, block assignment while active',()=>{
  const s=fresh(),id=s.party[0];s.idols[id].xp=P.XP_CAP;s.idols[id].mastery=200;s.activity.fans[id]=10000;
  assert.ok(D.idolGoals(s,id,P.levelAt).every(x=>x.ready));D.claimIdolGoal(s,id,'complete',P.levelAt);assert.equal(s.styleTickets,1);assert.throws(()=>D.claimIdolGoal(s,id,'complete',P.levelAt));
- const newId=cat.chars.find(c=>!s.idols[c.id]).id;P.addIdol(s,cat,newId);s.money=5000;assert.throws(()=>D.startLesson(s,newId,1,P.levelAt,0));s.levels.office=3;D.startLesson(s,newId,1,P.levelAt,0);assert.throws(()=>P.setParty(s,cat,[newId]));assert.throws(()=>D.claimLesson(s,1,P.XP_CAP,1));const r=D.claimLesson(s,1,P.XP_CAP,D.LESSON_DURATION);assert.equal(r.xp,900);assert.equal(s.idols[newId].xp,900);assert.throws(()=>D.claimLesson(s,1,P.XP_CAP,D.LESSON_DURATION));
+ const newId=cat.chars.find(c=>!s.idols[c.id]).id;P.addIdol(s,cat,newId);s.money=5000;assert.throws(()=>D.startLesson(s,newId,1,P.levelAt,0));s.levels.office=3;D.startLesson(s,newId,1,P.levelAt,0);assert.throws(()=>P.setParty(s,cat,[newId]));assert.throws(()=>D.claimLesson(s,1,P.XP_CAP,1));const r=D.claimLesson(s,1,P.XP_CAP,D.LESSON_DURATION);assert.equal(r.xp,720);assert.equal(s.idols[newId].xp,720);assert.throws(()=>D.claimLesson(s,1,P.XP_CAP,D.LESSON_DURATION));
 });
 test('costume pool is separate, inactive banner cannot spend, guaranteed draw and duplicate work',()=>{
  const s=fresh();s.styleTickets=22;assert.throws(()=>C.drawCostume(s,cat,'special-costume-01'));assert.equal(s.styleTickets,22);

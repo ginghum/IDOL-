@@ -11,7 +11,7 @@ const faces=read('assets/faces.json'),cat=catalogFrom(read('design/roster-jodol.
 const fresh=()=>{const s=P.freshSave();P.startGame(s,cat,'jodol:kayo',()=>.3);return s;};
 test('v8 migration and future identifiers preserved; corrupt save shapes rejected',()=>{
  const s=fresh();s.schemaVersion=8;delete s.guideClaimed;s.idols['later:variant']={xp:123,shards:0};P.beginRun(s,cat,'rookie');P.selectNode(s,cat,'live');
- const m=P.migrateSave(s);assert.equal(m.schemaVersion,11);assert.equal(m.guideClaimed,false);assert.deepEqual(m.idols,s.idols);assert.deepEqual(m.battle,s.battle);assert.deepEqual(m.run,s.run);
+ const m=P.migrateSave(s);assert.equal(m.schemaVersion,12);assert.equal(m.guideClaimed,false);assert.deepEqual(m.idols,s.idols);assert.deepEqual(m.battle,s.battle);assert.deepEqual(m.run,s.run);
  for(const bad of [{party:[m.party[0],m.party[0]]},{activity:null},{fanclub:{used:[]}},{levels:{office:0,studio:10}},{scoutHistory:{}},{battle:{teams:[]}}])assert.throws(()=>P.migrateSave({...m,...bad}));
  assert.throws(()=>P.migrateSave({...m,schemaVersion:999}));
 });
