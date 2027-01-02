@@ -13,7 +13,7 @@ test('v7 migration keeps prior progress and starts history empty',()=>{
  const m=P.migrateSave(s);assert.equal(m.schemaVersion,13);assert.deepEqual(m.battle,s.battle);assert.deepEqual(m.fanclub,s.fanclub);assert.deepEqual(m.activity,s.activity);assert.deepEqual(m.scoutHistory,[]);assert.deepEqual(m.record.tourClears,{});
 });
 test('scout history is capped at 30, immutable snapshots, no charge when insufficient',()=>{
- const s=fresh();s.jewels=50000;const before=s.jewels;const r=P.draw(s,cat,{series:'jodol',type:'idol',n:10},()=>.5);assert.equal(s.jewels,before-3000);assert.deepEqual(s.scoutHistory[0].results,r);assert.equal(s.scoutHistory[0].price,3000);r[0].id='fake';assert.notEqual(s.scoutHistory[0].results[0].id,'fake');
+ const s=fresh();s.jewels=50000;const before=s.jewels;const r=P.draw(s,cat,{series:'jodol',type:'idol',n:10},()=>.5);assert.equal(s.jewels,before-1500);assert.deepEqual(s.scoutHistory[0].results,r);assert.equal(s.scoutHistory[0].price,1500);r[0].id='fake';assert.notEqual(s.scoutHistory[0].results[0].id,'fake');
  for(let i=0;i<35;i++)P.draw(s,cat,{series:'dandol',type:'song'},()=>.5);assert.equal(s.scoutHistory.length,30);s.jewels=0;assert.throws(()=>P.draw(s,cat,{series:'jodol',type:'idol'}));assert.equal(s.scoutHistory.length,30);
 });
 test('bulk training previews costs and never charges beyond XP cap',()=>{
@@ -33,4 +33,15 @@ test('tour validates distinct presets and snapshots teams; relay, lesson exclusi
  }
  assert.equal(s.styleTickets,4);assert.equal(s.record.peak,0);
  P.beginTour(s,cat,TOURS[0].id,[1,2]);for(let i=0;i<2;i++){if(s.run.reward?.length)P.selectRelic(s,s.run.reward[0]);P.selectNode(s,cat,'live');s.battle.winner=0;const r=P.settleBattle(s,cat);assert.equal(r.tourBonus,null);}assert.equal(s.record.tourClears[TOURS[0].id],2);assert.equal(s.styleTickets,4);
+});
+
+test('half-price normal idol and song draws for both series and both pull counts',()=>{
+ assert.equal(P.SCOUT_PRICE,150);assert.equal(P.SONG_PRICE,90);
+ for(const series of ['jodol','dandol'])for(const [type,price] of [['idol',150],['song',90]])for(const n of [1,10]){
+  const s=fresh();s.jewels=price*n-1;const before=structuredClone(s);
+  assert.throws(()=>P.draw(s,cat,{series,type,n},()=>.5),/ジュエル不足/);assert.deepEqual(s,before);
+  s.jewels=price*n;const r=P.draw(s,cat,{series,type,n},()=>.5);
+  assert.equal(r.length,n);assert.equal(s.jewels,0);assert.equal(s.scoutHistory[0].price,price*n);
+  s.jewels=price*n;P.draw(s,cat,{series,type,n},()=>.5);assert.equal(s.jewels,0);assert.equal(s.scoutHistory[0].price,price*n);
+ }
 });

@@ -7,7 +7,7 @@ import {TOURS,tourReason,tourTeams,tourReward} from './tour.js';
 import {FESTIVALS,festivalReason,festivalRivals,festivalReward} from './festivals.js';
 import {FACILITIES,initialFacilities,facilityLevel,facilitySteps,facilityCost,accessoryCost} from './facilities.js';
 export const SAVE_VERSION=13,MAX_LEVEL=100,MAX_SONG_LEVEL=20;
-export const XP_CAP=3600000,SCOUT_PRICE=300,SONG_PRICE=180,TRAIN_PRICE=450,TRAIN_XP=192;
+export const XP_CAP=3600000,SCOUT_PRICE=150,SONG_PRICE=90,TRAIN_PRICE=450,TRAIN_XP=192;
 // Preserve the old early-game curve through Lv.10; progressively widen the
 // later thresholds to triple the total EXP required at Lv.100.
 const LEGACY_XP_CAP=1200000;
