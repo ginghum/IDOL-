@@ -13,7 +13,7 @@ test('v11 migration preserves assets, levels, ongoing battle and unlocks new fac
  P.beginRun(s,cat,'rookie');P.selectNode(s,cat,'live');const m=P.migrateSave(s);
  for(const k of ['songs','run','battle','money','jewels','party'])assert.deepEqual(m[k],s[k]);
  const expected=structuredClone(s.idols);expected[s.party[0]].xp=P.xpAt(80);assert.deepEqual(m.idols,expected);
- assert.equal(m.schemaVersion,13);assert.equal(m.levels.studio,8);assert.equal(m.levels.office,3);assert.equal(m.levels.workshop,1);assert.equal(Object.keys(m.levels).length,8);assert.deepEqual(m.record.cappedClears,{});assert.deepEqual(P.migrateSave(m),m);
+ assert.equal(m.schemaVersion,14);assert.equal(m.levels.studio,8);assert.equal(m.levels.office,3);assert.equal(m.levels.workshop,1);assert.equal(Object.keys(m.levels).length,8);assert.deepEqual(m.record.cappedClears,{});assert.deepEqual(P.migrateSave(m),m);
 });
 test('all facilities upgrade and elite gear is available, discounted and equipped',()=>{
  const s=fresh();s.money=1000000;
@@ -34,7 +34,7 @@ test('Lv50 manual tournament caps only encounter levels, all five CPUs equipped 
 });
 test('final reward paid on repeated wins, not loss, and base XP slowed',()=>{
  const s=fresh();s.daily.rewardedWins=4;const before=s.jewels;
- for(let j=0;j<2;j++){P.beginRun(s,cat,'rookie');for(let i=0;i<3;i++){if(s.run.reward)P.selectRelic(s,s.run.reward[0]);P.selectNode(s,cat,'live');s.battle.winner=0;const r=P.settleBattle(s,cat);assert.equal(r.finalBonus,i===2?5:0);if(i===0)assert.equal(r.xp,j===0?Math.round((380+12)*.8):Math.floor(Math.round((380+12)*.8)/2));}}
+ for(let j=0;j<2;j++){P.beginRun(s,cat,'rookie');for(let i=0;i<3;i++){if(s.run.reward)P.selectRelic(s,s.run.reward[0]);P.selectNode(s,cat,'live');s.battle.winner=0;const r=P.settleBattle(s,cat);assert.equal(r.finalBonus,i===2?5:0);if(i===0)assert.equal(r.xp,Math.round((380+12)*.8));}}
  assert.equal(s.jewels,before+90+10);
  P.beginRun(s,cat,'rookie');P.selectNode(s,cat,'live');s.battle.winner=1;assert.equal(P.settleBattle(s,cat).finalBonus,0);
  assert.equal(P.TRAIN_XP,192);
