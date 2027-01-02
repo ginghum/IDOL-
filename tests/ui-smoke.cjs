@@ -95,6 +95,16 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  const replayCtx=await browser.newContext({viewport:{width:390,height:844}});await replayCtx.route('https://ginghum.github.io/IDOL/**',route=>route.abort());
  await replayCtx.addInitScript(data=>{if(!localStorage.getItem('idol-infinity-save-v1'))localStorage.setItem('idol-infinity-save-v1',JSON.stringify(data))},seed);
  const replay=await replayCtx.newPage();replay.on('pageerror',e=>errs.push(e.message));await replay.goto('http://127.0.0.1:8765/');await replay.waitForSelector('.app-shell');
+ // Home quick links must not overlap the collection metrics on short mobile viewports.
+ for(const size of [{width:364,height:620},{width:320,height:568},{width:390,height:844}]){
+  await replay.setViewportSize(size);
+  const fits=await replay.locator('.dashboard').evaluate(n=>{
+   const items=['.dashboard-top','.party-panel','.quick-grid','.collection'].map(s=>n.querySelector(s).getBoundingClientRect());
+   const links=[...n.querySelectorAll('.quick-grid button')].map(x=>x.getBoundingClientRect());
+   return items.slice(1).every((r,i)=>r.top>=items[i].bottom-1)&&links.every(r=>r.bottom<=items[3].top);
+  });
+  if(!fits)throw Error('Home panels overlap '+JSON.stringify(size));
+ }
  await replay.locator('nav [data-value=scout]').click();
  for(const size of [{width:390,height:844},{width:320,height:568},{width:740,height:360},{width:1280,height:720}]){
   await replay.setViewportSize(size);
@@ -110,7 +120,10 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  const drawn=await replay.locator('.draw-results').evaluate(n=>n.children.length);if(drawn!==10)throw Error('10連 results '+drawn);
  await replay.locator('[data-act=draw-again]').click();await replay.locator('[data-act=draw-confirmed]').click();await replay.waitForFunction(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')).record.draws===20);if(await replay.locator('.draw-result').count()!==10)throw Error('Repeat 10-pull failed');
  await replay.locator('[data-act=close-modal]').click();await replay.locator('nav [data-value=shop]').click();const gear=replay.locator('.gear-scroll');
+ const iconsVisible=()=>replay.locator('.facility-icon > span').evaluateAll(nodes=>nodes.length===4&&nodes.every(n=>{const r=n.getBoundingClientRect(),p=n.closest('.facility').getBoundingClientRect();return r.width>=24&&r.height>=24&&r.top>=p.top&&r.bottom<=p.bottom&&getComputedStyle(n).backgroundImage!=='none'}));
+ if(!(await iconsVisible()))throw Error('First facility page icons missing');
  await replay.locator('[data-act=facility-page][data-value="1"]').click();
+ if(!(await iconsVisible()))throw Error('Second facility page icons missing');
  await replay.locator('[data-act=facility][data-value=workshop]').click();
  await replay.waitForFunction(()=>JSON.parse(localStorage.getItem('idol-infinity-save-v1')).levels.workshop===2);
  await replay.screenshot({path:'ui-expanded-office.png'});
@@ -121,8 +134,14 @@ const {chromium}=require('playwright');const fs=require('fs');const path=require
  const scrollAfter=await gear.evaluate(n=>n.scrollLeft);if(Math.abs(scrollBefore-scrollAfter)>2)throw Error('Gear scroll reset '+scrollBefore+' -> '+scrollAfter);
  await replay.locator('nav [data-value=live]').click();await replay.locator('#repeat-stage').selectOption('rookie');await replay.locator('[data-act=repeat-start]').click();
  await replay.waitForSelector('.battle-layout');for(let i=0;i<3;i++)await replay.locator('[data-act=speed]').click();
- await replay.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('idol-infinity-save-v1'));return s.record.clears.rookie>=3&&s.run?.stageId==='rookie'},{},{timeout:90000});
- await replay.locator('[data-act=repeat-stop]').first().click();
+ await replay.waitForSelector('.repeat-choice',{timeout:90000});
+ const started=Date.now();await replay.waitForSelector('.repeat-choice',{state:'hidden',timeout:3000});
+ if(Date.now()-started<1400)throw Error('Repeat confirmation vanished too early');
+ await replay.waitForSelector('.repeat-choice',{timeout:90000});
+ await replay.locator('[data-act=repeat-next]').click();
+ await replay.waitForSelector('.repeat-choice',{state:'hidden'});
+ await replay.waitForSelector('.repeat-choice',{timeout:90000});
+ await replay.locator('.modal [data-act=repeat-stop]').click();
  await replay.waitForFunction(()=>!document.querySelector('[data-act=repeat-stop]'));await replay.screenshot({path:'ui-auto-repeat.png'});
  await replayCtx.close();
  // Separate manual-only tournament, including reload while a battle is in progress.

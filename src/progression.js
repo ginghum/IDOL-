@@ -31,6 +31,7 @@ export function validateSave(x){
   if(!objectMap(x.development)||!objectMap(x.development.claims)||!objectMap(x.development.lessons)||!objectMap(x.costumes)||!objectMap(x.costumes.owned)||!objectMap(x.costumes.equipped)||!objectMap(x.costumes.pity)||!Array.isArray(x.scoutHistory)||!objectMap(x.presets)||typeof x.guideClaimed!=='boolean')throw Error('拡張データが不正です');
   if(!objectMap(x.record.tourClears)||!objectMap(x.record.festivalClears)||!objectMap(x.record.endlessBest)||!objectMap(x.record.endlessMonthly)||!objectMap(x.record.endlessRewards)||!objectMap(x.record.unitClears))throw Error('大会記録が不正です');
  }
+ if(x.pendingShards!==undefined&&(!objectMap(x.pendingShards)||Object.values(x.pendingShards).some(v=>!Number.isSafeInteger(v)||v<0)))throw Error('未所属アイドルの欠片データが不正です');
  if(x.run&&(!objectMap(x.run)||!Array.isArray(x.run.party)||!x.run.party.length||x.run.party.some(id=>!x.idols[id])||!nonnegative(x.run.depth)||!nonnegative(x.run.cleared)))throw Error('遠征データが不正です');
  if(x.schemaVersion>=12&&(!objectMap(x.record.cappedClears)||Object.values(x.record.cappedClears).some(v=>!nonnegative(v))||FACILITIES.some(f=>!Number.isInteger(x.levels[f.id])||x.levels[f.id]<1||x.levels[f.id]>10)))throw Error('追加施設・大会データが不正です');
  if(x.schemaVersion>=11&&x.battle?.version===3)throw Error('旧リアルタイムライブは移行が必要です');
@@ -74,7 +75,8 @@ const shuffle=(a,rng)=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floo
 export function addIdol(s,cat,id,now=Date.now()){
  const c=cat.characters[id];if(!c)throw Error('キャラクター不明');
  if(s.idols[id]){const own=s.idols[id];if(levelAt(own.xp)===100&&own.talent>=5){s.universal+=5;return {id,duplicate:true,universal:5}}own.shards+=10;return {id,duplicate:true,shards:10}}
- s.idols[id]={xp:0,shards:0,talent:0,song:null,obtainedAt:now,mastery:0,accessory:null};
+ s.idols[id]={xp:0,shards:s.pendingShards?.[id]||0,talent:0,song:null,obtainedAt:now,mastery:0,accessory:null};
+ if(s.pendingShards)delete s.pendingShards[id];
  return {id,duplicate:false};
 }
 export const SONG_TRAIN_PRICE=600,SONG_TRAIN_XP=100;
@@ -133,27 +135,28 @@ export function levelFacility(s,key){
  const price=facilityCost(s,key),lv=facilityLevel(s,key);if(lv>=10)throw Error('最大レベル');if(s.money<price)throw Error('マネー不足');s.money-=price;s.levels[key]=lv+1;
 }
 export const ACCESSORIES=[
- {id:'microphone',name:'ステージマイク',stat:'vocal',value:8,cost:1800,icon:0},
- {id:'sneaker',name:'ダンススニーカー',stat:'dance',value:8,cost:1800,icon:1},
- {id:'headphones',name:'モニターイヤホン',stat:'technique',value:8,cost:1800,icon:2},
- {id:'ribbon',name:'スターリボン',stat:'charm',value:8,cost:1800,icon:3},
- {id:'bracelet',name:'お守りブレスレット',stat:'mental',value:8,cost:1800,icon:4},
- {id:'pendant',name:'スタミナペンダント',stat:'stamina',value:8,cost:1800,icon:5},
- {id:'star',name:'星のブローチ',stat:'charm',value:15,cost:8400,icon:6},
- {id:'ring',name:'双星リング',stat:'technique',value:15,cost:8400,icon:7},
- {id:'wristband',name:'リストバンド',stat:'stamina',value:15,cost:8400,icon:8},
- {id:'monitor',name:'プロモニター',stat:'vocal',value:15,cost:8400,icon:9},
- {id:'medallion',name:'栄誉のメダル',stat:'mental',value:15,cost:8400,icon:10},
- {id:'charm',name:'スターキーチェーン',stat:'dance',value:15,cost:8400,icon:11},
- {id:'crystal-mic',name:'クリスタルマイク',stat:'vocal',value:25,cost:28000,art:0},
- {id:'star-shoes',name:'スターダンスシューズ',stat:'dance',value:25,cost:28000,art:1},
- {id:'royal-tiara',name:'ロイヤルティアラ',stat:'charm',value:25,cost:28000,art:2},
- {id:'premium-monitor',name:'プレミアムイヤーモニター',stat:'technique',value:25,cost:28000,art:3},
- {id:'moon-charm',name:'月光のお守り',stat:'mental',value:25,cost:28000,art:4},
- {id:'sun-bangle',name:'太陽の腕輪',stat:'stamina',value:25,cost:28000,art:5}
+ {id:'microphone',name:'ステージマイク',stat:'vocal',value:8,cost:5000,icon:0},
+ {id:'sneaker',name:'ダンススニーカー',stat:'dance',value:8,cost:5000,icon:1},
+ {id:'headphones',name:'モニターイヤホン',stat:'technique',value:8,cost:5000,icon:2},
+ {id:'ribbon',name:'スターリボン',stat:'charm',value:8,cost:5000,icon:3},
+ {id:'bracelet',name:'お守りブレスレット',stat:'mental',value:8,cost:5000,icon:4},
+ {id:'pendant',name:'スタミナペンダント',stat:'stamina',value:8,cost:5000,icon:5},
+ {id:'star',name:'星のブローチ',stat:'charm',value:15,cost:25000,icon:6},
+ {id:'ring',name:'双星リング',stat:'technique',value:15,cost:25000,icon:7},
+ {id:'wristband',name:'リストバンド',stat:'stamina',value:15,cost:25000,icon:8},
+ {id:'monitor',name:'プロモニター',stat:'vocal',value:15,cost:25000,icon:9},
+ {id:'medallion',name:'栄誉のメダル',stat:'mental',value:15,cost:25000,icon:10},
+ {id:'charm',name:'スターキーチェーン',stat:'dance',value:15,cost:25000,icon:11},
+ {id:'crystal-mic',name:'クリスタルマイク',stat:'vocal',value:25,cost:150000,art:0},
+ {id:'star-shoes',name:'スターダンスシューズ',stat:'dance',value:25,cost:150000,art:1},
+ {id:'royal-tiara',name:'ロイヤルティアラ',stat:'charm',value:25,cost:150000,art:2},
+ {id:'premium-monitor',name:'プレミアムイヤーモニター',stat:'technique',value:25,cost:150000,art:3},
+ {id:'moon-charm',name:'月光のお守り',stat:'mental',value:25,cost:150000,art:4},
+ {id:'sun-bangle',name:'太陽の腕輪',stat:'stamina',value:25,cost:150000,art:5}
 ];
 export function buyAccessory(s,id){const item=ACCESSORIES.find(x=>x.id===id);if(!item)throw Error('商品不明');const price=accessoryCost(s,item);if(s.money<price)throw Error('マネー不足');s.money-=price;s.accessories??={};s.accessories[id]=(s.accessories[id]||0)+1;}
-export function equipAccessory(s,id,itemId){if(!s.idols[id])throw Error('未所持');if(s.run||s.battle)throw Error('ライブ中は変更不可');if(!itemId){s.idols[id].accessory=null;return;}const item=ACCESSORIES.find(x=>x.id===itemId);const count=Object.entries(s.idols).filter(([k,a])=>k!==id&&a.accessory===itemId).length;if(!item||count>=(s.accessories?.[itemId]||0))throw Error('未所持または装備中');s.idols[id].accessory=itemId;}
+export function accessoryRemaining(s,itemId){return Math.max(0,(s.accessories?.[itemId]||0)-Object.values(s.idols).filter(a=>a.accessory===itemId).length);}
+export function equipAccessory(s,id,itemId){if(!s.idols[id])throw Error('未所持');if(s.run||s.battle)throw Error('ライブ中は変更不可');if(!itemId){s.idols[id].accessory=null;return;}const item=ACCESSORIES.find(x=>x.id===itemId);if(!item||(s.idols[id].accessory!==itemId&&accessoryRemaining(s,itemId)<1))throw Error('未所持または装備中');s.idols[id].accessory=itemId;}
 export const bondKey=(a,b)=>[a,b].sort().join('|');
 export const bondLevel=x=>clamp(Math.floor(Math.sqrt((x||0)/3)),0,5);
 export function teamFor(s,cat,ids=s.party){
@@ -296,7 +299,15 @@ export function grantXp(s,ids,amount,participation=true){
  }
 }
 function dailyReward(s,now){const date=dateKey(now);if(s.daily.date!==date)s.daily={date,rewardedWins:0};if(s.daily.rewardedWins<4){s.jewels+=30;s.daily.rewardedWins++;return 30}return 0}
-export function settleBattle(s,cat,now=Date.now(),autoRepeat=false){
+export const SHARD_DROP_RATE=.05;
+export function rivalShardDrop(s,cat,rivals,rng=Math.random){
+ const ids=unique(rivals.map(x=>x.id).filter(id=>cat.characters[id]));
+ if(!ids.length||rng()>=SHARD_DROP_RATE)return null;
+ const id=pick(ids,rng),count=1+Math.min(4,Math.floor(rng()*5));
+ if(s.idols[id])s.idols[id].shards+=count;else{s.pendingShards??={};s.pendingShards[id]=(s.pendingShards[id]||0)+count;}
+ return {id,count};
+}
+export function settleBattle(s,cat,now=Date.now(),autoRepeat=false,rng=Math.random){
  const b=s.battle,r=s.run;if(!b||b.winner===null||!r||!r.pending)throw Error('確定前');
  const st=runStage(r);const win=b.winner===0,endless=isEndless(st);
  const oldFans=Object.values(s.activity?.fans||{}).reduce((n,v)=>n+v,0);awardFans(s,r.party,b.teams[0].slice(0,Math.min(b.teams[0].length,b.index[0]+1)).map(x=>x.id),win,st.level);activityTick(s,'fans',Object.values(s.activity.fans).reduce((n,v)=>n+v,0)-oldFans,now);activityTick(s,'live',1,now);if(win)activityTick(s,'win',1,now);
@@ -307,9 +318,10 @@ export function settleBattle(s,cat,now=Date.now(),autoRepeat=false){
  else s.record.losses++;
  s.battle=null;r.pending=false;
  let ended=!win||!!(st.nodes&&r.depth>=st.nodes);
+ const shardDrop=win?rivalShardDrop(s,cat,b.teams[1],rng):null;
  if(ended&&win){s.jewels+=FINAL_CLEAR_JEWELS;jewels+=FINAL_CLEAR_JEWELS;if(repeat)activityTick(s,'offline',1,now);activityTick(s,'clear',1,now);if(st.unitId)activityTick(s,'unit',1,now);const records=st.capped?(s.record.cappedClears??={}):st.tour?(s.record.tourClears??={}):st.festival?(s.record.festivalClears??={}):st.unitId?(s.record.unitClears??={}):st.event?(s.record.eventClears??={}):s.record.clears;const first=!records[st.id];records[st.id]=(records[st.id]||0)+1;if(first&&st.tour){tourBonus=tourReward(st);s.jewels+=tourBonus.jewels;jewels+=tourBonus.jewels;s.medals+=tourBonus.medals;s.styleTickets+=tourBonus.styleTickets;}else if(first&&st.festival){festivalBonus=festivalReward(st);s.jewels+=festivalBonus.jewels;jewels+=festivalBonus.jewels;s.medals+=festivalBonus.medals;s.styleTickets+=festivalBonus.styleTickets;}else if(first){const bonus=st.unitId?30*st.tier:st.event?(st.event==='monthly'?60:0):90;s.jewels+=bonus;jewels+=bonus;s.medals+=st.unitId?3*st.tier:st.event==='monthly'?15:st.event==='weekly'?8:st.event==='daily'?3:5}}
  if(win&&!ended){if(st.tour)r.party=[...r.tourTeams[r.depth]];r.relics??={};r.reward=rollRelics(r);}
- const result={win,xp,money,jewels,ended,depth:r.depth,stage:st.name,finalBonus:ended&&win?FINAL_CLEAR_JEWELS:0,endlessRewards,festivalBonus,tourBonus,endlessWins:endless?r.cleared:null};if(ended)s.run=null;return result;
+ const result={win,xp,money,jewels,shardDrop,ended,depth:r.depth,stage:st.name,finalBonus:ended&&win?FINAL_CLEAR_JEWELS:0,endlessRewards,festivalBonus,tourBonus,endlessWins:endless?r.cleared:null};if(ended)s.run=null;return result;
 }
 export function endRun(s){if(s.battle)throw Error('ライブ中です');s.run=null;}
 export function finishRouteIfNeeded(s){
