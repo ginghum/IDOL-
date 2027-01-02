@@ -17,12 +17,12 @@ test('v1.2 active live is converted without changing ownership, money, route or 
  const s=fresh();s.schemaVersion=10;s.catalogVersion='1.2';s.jewels+=1000000;s.money+=100000000;P.beginRun(s,cat,'rookie');P.selectNode(s,cat,'live',()=>.2);
  const b=s.battle;b.version=3;b.field={tick:1800,duelTick:240,units:[],radius:300};b.index=[1,0];b.teams[0][0].hp=0;b.last[0]=b.teams[0][0];b.teams[0][1].maxHp=400;b.teams[0][1].hp=160;b.teams[0][1].gauge=68;
  const snapshot=JSON.parse(JSON.stringify(s)),m=P.migrateSave(snapshot);
- assert.equal(m.schemaVersion,12);assert.equal(m.battle.version,2);assert.ok(!('field' in m.battle));assert.deepEqual(m.battle.index,[1,0]);assert.equal(m.battle.teams[0][0].hp,0);
+ assert.equal(m.schemaVersion,13);assert.equal(m.battle.version,2);assert.ok(!('field' in m.battle));assert.deepEqual(m.battle.index,[1,0]);assert.equal(m.battle.teams[0][0].hp,0);
  const p=m.battle.teams[0][1];assert.equal(p.hp,Math.round(p.maxHp*.4));assert.equal(p.gauge,68);
  for(const key of ['idols','songs','money','jewels','record','run','party','activity','fanclub','presets','costumes'])assert.deepEqual(m[key],snapshot[key],key);
  assert.deepEqual(P.migrateSave(m),m);assert.equal(snapshot.battle.version,3);assert.equal(snapshot.schemaVersion,10);
  while(m.battle.winner===null)step(m.battle,cat,chooseCPU(m.battle,cat));P.settleBattle(m,cat);assert.equal(m.record.wins+m.record.losses,1);assert.throws(()=>P.settleBattle(m,cat));
 });
 test('v1.1 or v1.2 nonbattle saves retain all data, aside from schema metadata',()=>{
- for(const version of [9,10]){const s=fresh();s.schemaVersion=version;s.catalogVersion='old';const m=P.migrateSave(s);assert.deepEqual(m,{...s,schemaVersion:12,catalogVersion:'1.5'});}
+ for(const version of [9,10]){const s=fresh();s.schemaVersion=version;s.catalogVersion='old';const m=P.migrateSave(s);assert.deepEqual(m,{...s,schemaVersion:13,catalogVersion:'1.5.3'});}
 });

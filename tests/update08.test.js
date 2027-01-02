@@ -9,7 +9,7 @@ const cat=catalogFrom(read('design/roster-jodol.json'),read('design/roster-dando
 const fresh=()=>{const s=P.freshSave();P.startGame(s,cat,'jodol:kayo',()=>.3);return s;};
 test('v6 migration preserves fan counts, active battle and collection',()=>{
  const s=fresh(),id=s.party[0];s.schemaVersion=6;delete s.fanclub;s.activity.fans[id]=10000;P.beginRun(s,cat,'rookie');P.selectNode(s,cat,'live');
- const m=P.migrateSave(s);assert.equal(m.schemaVersion,12);assert.deepEqual(m.activity,s.activity);assert.deepEqual(m.battle,s.battle);assert.deepEqual(m.idols,s.idols);assert.deepEqual(m.fanclub,F.emptyFanclub());assert.equal(F.idolFanGoals(m,id).filter(g=>g.ready).length,3);
+ const m=P.migrateSave(s);assert.equal(m.schemaVersion,13);assert.deepEqual(m.activity,s.activity);assert.deepEqual(m.battle,s.battle);assert.deepEqual(m.idols,s.idols);assert.deepEqual(m.fanclub,F.emptyFanclub());assert.equal(F.idolFanGoals(m,id).filter(g=>g.ready).length,3);
 });
 test('fan rank rewards require actual fans and are one-time, including imported saves',()=>{
  const s=fresh(),id=s.party[0];assert.throws(()=>F.claimFanGoal(s,id,'national'));s.activity.fans[id]=100000;
