@@ -13,7 +13,7 @@ const seeded=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
 const fresh=()=>{const s=P.freshSave();P.startGame(s,cat,'jodol:kayo',seeded(10));return s};
 test('v4 migration retains the original collection and legacy peak',()=>{
  const s=fresh();s.schemaVersion=4;s.record.peak=27;delete s.styleTickets;delete s.costumes;delete s.development;delete s.record.endlessBest;delete s.record.endlessRewards;delete s.record.endlessMonthly;
- const m=P.migrateSave(s);assert.equal(m.schemaVersion,12);assert.deepEqual(m.idols,s.idols);assert.deepEqual(m.songs,s.songs);assert.equal(m.record.peak,27);assert.equal(m.styleTickets,0);assert.deepEqual(m.costumes,C.emptyCostumes());
+ const m=P.migrateSave(s);assert.equal(m.schemaVersion,13);assert.deepEqual(m.idols,s.idols);assert.deepEqual(m.songs,s.songs);assert.equal(m.record.peak,27);assert.equal(m.styleTickets,0);assert.deepEqual(m.costumes,C.emptyCostumes());
 });
 test('endless requires five, support cannot inflate wins, fifth is boss and rewards once',()=>{
  const s=fresh();for(const st of P.stages.slice(0,4))s.record.clears[st.id]=1;

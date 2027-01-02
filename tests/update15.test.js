@@ -9,10 +9,11 @@ const read=p=>JSON.parse(fs.readFileSync(new URL('../'+p,import.meta.url)));
 const cat=catalogFrom(read('design/roster-jodol.json'),read('design/roster-dandol.json'),read('assets/faces.json'));
 const fresh=()=>{const s=P.freshSave();P.startGame(s,cat,'jodol:kayo',()=>.2);return s};
 test('v11 migration preserves assets, levels, ongoing battle and unlocks new facilities at 1',()=>{
- const s=fresh();s.schemaVersion=11;s.catalogVersion='1.3';s.levels={studio:8,office:3};delete s.record.cappedClears;s.idols[s.party[0]].xp=P.xpAt(80);s.jewels=12345;s.money=9999;
+ const s=fresh();s.schemaVersion=11;s.catalogVersion='1.3';s.levels={studio:8,office:3};delete s.record.cappedClears;s.idols[s.party[0]].xp=Math.round(1200000*Math.pow(79/99,2.4));s.jewels=12345;s.money=9999;
  P.beginRun(s,cat,'rookie');P.selectNode(s,cat,'live');const m=P.migrateSave(s);
- for(const k of ['idols','songs','run','battle','money','jewels','party'])assert.deepEqual(m[k],s[k]);
- assert.equal(m.schemaVersion,12);assert.equal(m.levels.studio,8);assert.equal(m.levels.office,3);assert.equal(m.levels.workshop,1);assert.equal(Object.keys(m.levels).length,8);assert.deepEqual(m.record.cappedClears,{});assert.deepEqual(P.migrateSave(m),m);
+ for(const k of ['songs','run','battle','money','jewels','party'])assert.deepEqual(m[k],s[k]);
+ const expected=structuredClone(s.idols);expected[s.party[0]].xp=P.xpAt(80);assert.deepEqual(m.idols,expected);
+ assert.equal(m.schemaVersion,13);assert.equal(m.levels.studio,8);assert.equal(m.levels.office,3);assert.equal(m.levels.workshop,1);assert.equal(Object.keys(m.levels).length,8);assert.deepEqual(m.record.cappedClears,{});assert.deepEqual(P.migrateSave(m),m);
 });
 test('all facilities upgrade and elite gear is available, discounted and equipped',()=>{
  const s=fresh();s.money=1000000;
@@ -33,7 +34,7 @@ test('Lv50 manual tournament caps only encounter levels, all five CPUs equipped 
 });
 test('final reward paid on repeated wins, not loss, and base XP slowed',()=>{
  const s=fresh();s.daily.rewardedWins=4;const before=s.jewels;
- for(let j=0;j<2;j++){P.beginRun(s,cat,'rookie');for(let i=0;i<3;i++){if(s.run.reward)P.selectRelic(s,s.run.reward[0]);P.selectNode(s,cat,'live');s.battle.winner=0;const r=P.settleBattle(s,cat);assert.equal(r.finalBonus,i===2?5:0);if(i===0)assert.equal(r.xp,Math.round((380+12)*.8));}}
+ for(let j=0;j<2;j++){P.beginRun(s,cat,'rookie');for(let i=0;i<3;i++){if(s.run.reward)P.selectRelic(s,s.run.reward[0]);P.selectNode(s,cat,'live');s.battle.winner=0;const r=P.settleBattle(s,cat);assert.equal(r.finalBonus,i===2?5:0);if(i===0)assert.equal(r.xp,j===0?Math.round((380+12)*.8):Math.floor(Math.round((380+12)*.8)/2));}}
  assert.equal(s.jewels,before+90+10);
  P.beginRun(s,cat,'rookie');P.selectNode(s,cat,'live');s.battle.winner=1;assert.equal(P.settleBattle(s,cat).finalBonus,0);
  assert.equal(P.TRAIN_XP,192);
